@@ -58,7 +58,7 @@ struct SettingsSidebar: View {
                 .fill(isSelected ? Color.accentColor : Color.clear)
         )
         .contentShape(Rectangle())
-        .onTapGesture { nav.selection = category }
+        .onTapGesture { nav.select(category) }
         .pointerCursor()
     }
 
@@ -71,11 +71,30 @@ struct SettingsSidebar: View {
 /// 设置窗口详情区。标题栏那对前进/后退箭头也挂在这里（经 hosting controller 桥接）。
 struct SettingsDetail: View {
     @EnvironmentObject private var nav: SettingsNavigationModel
+    /// 数据页和它推进去的两个存储页共用：扫描结果、筛选条件在页面之间来回时保留。
+    @StateObject private var storage = StorageModel()
 
     var body: some View {
-        detailView(for: nav.selection)
+        content
+            .environmentObject(storage)
+            // 删除、转换跑完前不让关；三个存储页共用这一个
+            .sheet(isPresented: Binding(get: { storage.job != nil }, set: { _ in })) {
+                if let job = storage.job { StorageJobSheet(job: job) }
+            }
             // 去掉标题栏底色和那条分隔线，内容直接从顶部开始，同系统设置
             .toolbarBackground(.hidden, for: .windowToolbar)
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if nav.selection == .data, let subpage = nav.subpage {
+            switch subpage {
+            case .storageManage: StorageManagePane()
+            case .storageGroup(let key): StorageGroupPane(key: key)
+            }
+        } else {
+            detailView(for: nav.selection)
+        }
     }
 
     @ViewBuilder
@@ -90,7 +109,7 @@ struct SettingsDetail: View {
         case .aiAgents: AIAgentIntegrationView()
         case .aiService: AIServicePane()
         case .automation: AutomationTab()
-        case .data: DataTab()
+        case .data: DataPane()
         case .about: AboutTab()
         }
     }
@@ -446,19 +465,6 @@ struct AppearancePane: View {
     }
 }
 
-// MARK: - Data Tab
-
-struct DataTab: View {
-    var body: some View {
-        Form {
-            HistorySection()
-            BackupSection()
-            DataPorterSection()
-        }
-        .formStyle(.grouped)
-    }
-}
-
 // MARK: - Shortcuts Tab
 
 struct ShortcutsTab: View {
@@ -621,6 +627,12 @@ struct QuickPanelPane: View {
     @AppStorage(QuickPanelPositionSettings.modeKey) private var quickPanelPositionMode = QuickPanelPositionMode.screenCenter.rawValue
     @AppStorage(QuickPanelPositionSettings.screenTargetKey) private var quickPanelScreenTarget = QuickPanelScreenTarget.active.rawValue
     @AppStorage(QuickPanelPositionSettings.specifiedScreenIDKey) private var quickPanelSpecifiedScreenID = ""
+    @AppStorage(QuickPanelSettings.presentationKey) private var quickPanelPresentation = QuickPanelPresentation.window.rawValue
+    @AppStorage(QuickPanelSettings.shelfEdgeKey) private var quickPanelShelfEdge = QuickPanelShelfEdge.auto.rawValue
+
+    private var isShelfPresentation: Bool {
+        QuickPanelPresentation(rawValue: quickPanelPresentation) == .shelf
+    }
 
     private var screenOptions: [ScreenOption] { ScreenLocator.options() }
     private var isBottomFloating: Bool {
@@ -651,6 +663,20 @@ struct QuickPanelPane: View {
                     let newStyle = QuickPanelStyle(rawValue: quickPanelStyle) ?? .classic
                     QuickPanelWindowController.shared.handleStyleChange(to: newStyle)
                 }
+                if !isBottomFloating {
+                    Picker(L10n.tr("settings.quickPanelPresentation"), selection: $quickPanelPresentation) {
+                        ForEach(QuickPanelPresentation.allCases, id: \.rawValue) { option in
+                            Text(L10n.tr(option.titleKey)).tag(option.rawValue)
+                        }
+                    }
+                    if isShelfPresentation {
+                        Picker(L10n.tr("settings.quickPanelShelfEdge"), selection: $quickPanelShelfEdge) {
+                            ForEach(QuickPanelShelfEdge.allCases, id: \.rawValue) { option in
+                                Text(L10n.tr(option.titleKey)).tag(option.rawValue)
+                            }
+                        }
+                    }
+                }
                 Button(L10n.tr("settings.quickPanel.resetSize")) {
                     QuickPanelWindowController.shared.resetCurrentStyleSizing()
                 }
@@ -659,7 +685,8 @@ struct QuickPanelPane: View {
                         Text(L10n.tr(option.titleKey)).tag(option.rawValue)
                     }
                 }
-                if !isBottomFloating {
+                // 底部悬浮卡片与贴边条均按卡片流展示，图片列表/瀑布流仅适用于经典窗口
+                if !isBottomFloating && !isShelfPresentation {
                     Picker(L10n.tr("settings.imageLayout"), selection: $quickPanelImageLayout) {
                         ForEach(QuickPanelImageLayout.allCases, id: \.rawValue) { option in
                             Text(L10n.tr(option.titleKey)).tag(option.rawValue)
@@ -683,7 +710,7 @@ struct QuickPanelPane: View {
                         Text(L10n.tr("settings.quickPanelPosition.bottomHint"))
                             .foregroundStyle(.secondary)
                     }
-                } else {
+                } else if !isShelfPresentation {
                     classicPositionPicker
                 }
 
@@ -996,8 +1023,10 @@ struct PreviewPane: View {
     }
 }
 
+/// 「存储空间」页的自动清理：保留时长。
 struct HistorySection: View {
     @Environment(\.modelContext) private var modelContext
+    @EnvironmentObject private var storage: StorageModel
     @AppStorage("retentionDays") private var retentionDays = 90
     @State private var pendingRetentionOldDays = 0
     @State private var pendingExpiredCount = 0
@@ -1006,7 +1035,7 @@ struct HistorySection: View {
     private let allRetentionOptions = [1, 3, 7, 14, 30, 60, 90, 180, 365]
 
     var body: some View {
-        Section(L10n.tr("settings.history")) {
+        Section(L10n.tr("storage.autoClean")) {
             Picker(L10n.tr("settings.retentionDays"), selection: $retentionDays) {
                 Text(L10n.tr("settings.retentionDays.forever")).tag(0)
                 ForEach(allRetentionOptions, id: \.self) { days in
@@ -1066,13 +1095,12 @@ struct HistorySection: View {
                 && !SmartGroupRetention.shouldPreserve(item: $0, preservedGroupNames: preservedGroupNames)
         }
         guard !expiredItems.isEmpty else { return }
-
-        for item in expiredItems {
-            if let groupName = item.groupName, !groupName.isEmpty {
-                ClipboardManager.shared.decrementSmartGroup(name: groupName, context: modelContext)
-            }
+        // Through StorageCleaner so cached originals and freed database pages go too, and the
+        // page's totals reflect it. Group counts are recalculated by the delete itself.
+        Task {
+            await StorageCleaner.delete(expiredItems, in: modelContext)
+            await storage.refresh()
         }
-        ClipItemStore.deleteAndNotify(expiredItems, from: modelContext)
     }
 }
 
@@ -1155,6 +1183,7 @@ struct PrivacyTab: View {
                 Text(L10n.tr("settings.privacy.sensitiveHint"))
                     .font(.callout)
                     .foregroundStyle(.tertiary)
+                SensitiveRetentionRow()
             }
 
             IgnoredAppsSection()
@@ -1171,6 +1200,73 @@ struct PrivacyTab: View {
     }
 }
 
+/// How long sensitive clips are kept. Bound to a local copy, not `@AppStorage`: a
+/// shorter limit is only written once the user confirms deleting what it expires —
+/// the sweep runs as soon as the value lands.
+private struct SensitiveRetentionRow: View {
+    @Environment(\.modelContext) private var modelContext
+    @State private var selection = SensitiveRetention.minutes
+    @State private var pendingMinutes: Int?
+    @State private var pendingCount = 0
+
+    var body: some View {
+        Picker(L10n.tr("settings.privacy.sensitiveRetention"), selection: Binding(
+            get: { selection },
+            set: { choose($0) }
+        )) {
+            ForEach(SensitiveRetention.OPTIONS, id: \.self) { minutes in
+                Text(Self.label(minutes)).tag(minutes)
+            }
+        }
+        .alert(
+            L10n.tr("settings.privacy.sensitiveRetention.cleanConfirm", pendingCount),
+            isPresented: Binding(get: { pendingMinutes != nil }, set: { if !$0 { pendingMinutes = nil } })
+        ) {
+            Button(L10n.tr("action.delete"), role: .destructive) {
+                let minutes = pendingMinutes
+                pendingMinutes = nil
+                // After the alert has closed — same reason as the history retention
+                // cleanup: its close animation touches the rows being deleted.
+                DispatchQueue.main.async { if let minutes { commit(minutes) } }
+            }
+            Button(L10n.tr("action.cancel"), role: .cancel) { pendingMinutes = nil }
+        } message: {
+            Text(L10n.tr("settings.retentionDays.cleanWarning"))
+        }
+        Text(L10n.tr("settings.privacy.sensitiveRetention.hint"))
+            .font(.callout)
+            .foregroundStyle(.tertiary)
+    }
+
+    private func choose(_ minutes: Int) {
+        if let cutoff = SensitiveRetention.cutoff(minutes: minutes) {
+            let count = SensitiveRetention.expiredItems(in: modelContext, cutoff: cutoff).count
+            if count > 0 {
+                pendingCount = count
+                pendingMinutes = minutes
+                return
+            }
+        }
+        commit(minutes)
+    }
+
+    private func commit(_ minutes: Int) {
+        selection = minutes
+        UserDefaults.standard.set(minutes, forKey: SensitiveRetention.MINUTES_KEY)
+        ClipboardManager.shared.updateSensitiveSweep()
+        ClipboardManager.shared.sweepSensitiveNow()
+    }
+
+    private static func label(_ minutes: Int) -> String {
+        switch minutes {
+        case 0: return L10n.tr("settings.privacy.sensitiveRetention.followHistory")
+        case ..<60: return L10n.tr("settings.privacy.sensitiveRetention.minutes", minutes)
+        case ..<1440: return L10n.tr("settings.privacy.sensitiveRetention.hours", minutes / 60)
+        default: return L10n.tr("settings.retentionDays.days", minutes / 1440)
+        }
+    }
+}
+
 // MARK: - Automation Tab
 
 struct AutomationTab: View {
@@ -1184,7 +1280,6 @@ struct AutomationTab: View {
             automationContent
         }
         .formStyle(.grouped)
-        .scrollDisabled(true)
     }
 
     private var automationContent: some View {
@@ -1231,7 +1326,6 @@ struct AutomationTab: View {
 
 struct AboutTab: View {
     @ObservedObject private var sparkleUpdater = SparkleUpdater.shared
-
     var body: some View {
         Form {
             Section {
@@ -1288,6 +1382,5 @@ struct AboutTab: View {
             }
         }
         .formStyle(.grouped)
-        .scrollDisabled(true)
     }
 }

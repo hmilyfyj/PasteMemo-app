@@ -63,7 +63,7 @@
 "settings.general" = "Général";
 "settings.nav.back" = "Retour";
 "settings.nav.forward" = "Suivant";
-"settings.update" = "Mise à jour";
+"settings.update" = "Mise à jour logicielle";
 "settings.about" = "À propos";
 "settings.appearance" = "Apparence";
 "settings.theme" = "Thème";
@@ -181,7 +181,6 @@
 "settings.quickPanelTabTypes" = "Catégories de la barre d’onglets";
 "settings.quickPanelTabTypes.hint" = "Glissez pour réordonner. Décocher masque l'onglet dans le panneau rapide ; la barre latérale reste inchangée.";
 "settings.quickPanelTabTypes.reset" = "Réinitialiser";
-"settings.history" = "Historique";
 "settings.retentionDays" = "Conserver l'historique";
 "settings.retentionDays.forever" = "Toujours";
 "settings.retentionDays.days" = "%d jours";
@@ -199,6 +198,30 @@
 "settings.quickPanelPosition.menuBarIcon" = "Icône de la barre des menus";
 "settings.quickPanelPosition.windowCenter" = "Centre de la fenêtre active";
 "settings.quickPanelPosition.screenCenter" = "Centre de l'écran";
+"settings.quickPanelPresentation" = "Style du panneau rapide";
+"settings.quickPanelPresentation.window" = "Fenêtre";
+"settings.quickPanelPresentation.shelf" = "Barre de bord";
+"settings.quickPanelShelfEdge" = "Position de la barre de bord";
+"settings.quickPanelShelfEdge.auto" = "À l’écart de la saisie";
+"settings.quickPanelShelfEdge.bottom" = "Bas de l’écran";
+"settings.quickPanelShelfEdge.top" = "Haut de l’écran";
+"shelf.card.chars" = "%d caractères";
+"shelf.card.files" = "%d fichiers";
+"shelf.peek.open" = "Aperçu";
+"shelf.peek.close" = "Réduire";
+"shelfIntro.title" = "Nouveau style du panneau rapide : barre de bord";
+"shelfIntro.subtitle" = "Les cartes s’alignent le long du bord de l’écran et apparaissent à l’écart de votre saisie.";
+"shelfIntro.avoid.title" = "À l’écart de la saisie";
+"shelfIntro.avoid.detail" = "Apparaît en bas, ou en haut si elle masquait votre saisie";
+"shelfIntro.cards.title" = "Cartes adaptées au contenu";
+"shelfIntro.cards.detail" = "Images en paysage larges, en portrait étroites, texte court agrandi";
+"shelfIntro.order.title" = "Coller dans l’ordre";
+"shelfIntro.order.detail" = "Espace pour sélectionner, Retour colle dans l’ordre choisi";
+"shelfIntro.path" = "Modifiable ensuite ici :";
+"shelfIntro.keep" = "Garder l’actuel";
+"shelfIntro.try" = "Essayer la barre de bord";
+"shelfIntro.scene.caretLow" = "Saisie en bas → apparaît en haut";
+"shelfIntro.scene.caretHigh" = "Saisie en haut → apparaît en bas";
 "settings.quickPanelTargetScreen" = "Écran cible";
 "settings.quickPanelTargetScreen.active" = "Écran actif";
 "settings.quickPanelTargetScreen.specified" = "Écran choisi";
@@ -272,28 +295,28 @@
 "help.tip.search" = "Tapez dans la recherche pour trouver n'importe quel clip instantanément";
 
 /* Update */
-"update.available.title" = "Une nouvelle version de PasteMemo est disponible !";
-"update.available.beta.title" = "Une nouvelle bêta de PasteMemo est disponible";
 "update.beta.warning" = "Les versions bêta peuvent être instables. Sauvegardez vos données importantes avant l'installation.";
-"update.available.message" = "PasteMemo %@ est disponible — vous avez %@. Télécharger maintenant ?";
 "update.skip" = "Ignorer cette version";
-"update.remind_later" = "Me rappeler plus tard";
 "update.install" = "Installer la mise à jour";
-"update.downloading" = "Téléchargement de la mise à jour...";
-"update.ready" = "Prêt à installer";
 "update.install_restart" = "Installer et redémarrer";
 "update.cancel" = "Annuler";
 "update.check_failed" = "Échec de la vérification des mises à jour";
-"update.check_failed.hint" = "Impossible de récupérer les informations de la dernière version. Vérifiez votre connexion réseau et réessayez, ou téléchargez manuellement depuis :";
 "update.check_failed.github" = "Télécharger sur GitHub";
-"update.check_failed.gitee" = "Télécharger sur Gitee";
-"update.check_failed.cancel" = "Annuler";
-"update.no_updates" = "Vous êtes à jour !";
-"update.no_updates.message" = "PasteMemo %@ est la dernière version.";
 "update.download_error" = "Échec du téléchargement";
 "update.dmg_error" = "Échec de la mise à jour";
 "update.dmg_error.message" = "L'image disque téléchargée est corrompue. Veuillez la télécharger à nouveau.";
 "update.download_error.incomplete" = "Le téléchargement était incomplet ou a été interrompu. Veuillez vérifier votre connexion réseau et réessayer.";
+"menu.installUpdate" = "Mettre à jour vers %@…";
+"update.notify.available.title" = "PasteMemo %@ est disponible";
+"update.notify.installed.title" = "PasteMemo mis à jour vers %@";
+"update.check" = "Rechercher des mises à jour";
+"update.status.checking" = "Recherche de mises à jour…";
+"update.status.upToDate" = "PasteMemo est à jour";
+"update.status.currentVersion" = "Version actuelle %@";
+"update.status.lastChecked" = "Dernière vérification : %@";
+"update.status.downloaded" = "Téléchargée";
+"update.status.downloaded.auto" = "Téléchargée. S'installe automatiquement quand le Mac est inactif.";
+"update.section.notes" = "Nouveautés";
 
 /* About */
 "about.description" = "Gestionnaire de presse-papiers intelligent pour macOS";
@@ -317,6 +340,7 @@
 
 /* Data Import/Export */
 "dataPorter.section" = "Données";
+"dataPorter.importExport" = "Importer et exporter";
 "dataPorter.export" = "Exporter les données";
 "dataPorter.compressing" = "Compression...";
 "dataPorter.import" = "Importer les données";
@@ -420,7 +444,6 @@
 
 "filter.sensitive" = "Sensible";
 
-"settings.clearData" = "Effacer les données";
 
 "settings.sound" = "Son";
 "settings.sound.enabled" = "Effets sonores";
@@ -557,12 +580,6 @@ Utilisez %@ pour coller un par un.";
 "relay.split" = "Diviser";
 "relay.addToQueue" = "Ajouter à la file relais";
 "relay.splitAndRelay" = "Diviser et relais";
-"relay.split.title" = "Diviser en file";
-"relay.split.delimiter" = "Séparateur";
-"relay.split.customPlaceholder" = "Saisir le séparateur...";
-"relay.split.confirm" = "Diviser";
-"relay.split.preview" = "Sera divisé en %d éléments";
-"relay.split.noResult" = "Séparateur non trouvé";
 "relay.delimiter.newline" = "Saut de ligne";
 "relay.delimiter.comma" = "Virgule (,)";
 "relay.delimiter.chineseComma" = "Virgule chinoise (、)";
@@ -705,12 +722,6 @@ Utilisez %@ pour coller un par un.";
 "stats.clips" = "clips";
 
 /* Settings - Clear Data */
-"settings.clearData.1month" = "Plus d'un mois";
-"settings.clearData.1year" = "Plus d'un an";
-"settings.clearData.3months" = "Plus de 3 mois";
-"settings.clearData.6months" = "Plus de 6 mois";
-"settings.clearData.all" = "Tout supprimer";
-"settings.clearData.result" = "%d éléments supprimés";
 
 /* Settings - Double Tap */
 "settings.doubleTap" = "Double-appui pour ouvrir";
@@ -761,7 +772,7 @@ Utilisez %@ pour coller un par un.";
 "automation.rule.triggerMode" = "Déclenchement";
 "automation.rule.triggerMode.automatic" = "Automatique";
 "automation.rule.triggerMode.manual" = "Manuel uniquement";
-"automation.rule.triggerMode.shortcutManualOnly" = "Les règles avec « Exécuter le raccourci », « Réécriture IA » ou « Fermer le panneau rapide » ne fonctionnent qu’en déclenchement manuel";
+"automation.rule.triggerMode.shortcutManualOnly" = "Contient des actions uniquement manuelles : déclenchement manuel seulement";
 "automation.rule.outputMode" = "Destination du résultat";
 "automation.rule.outputMode.replaceItem" = "Remplacer cet élément";
 "automation.rule.outputMode.newItem" = "Nouvel élément";
@@ -810,6 +821,7 @@ Utilisez %@ pour coller un par un.";
 "automation.ai.error.cliBadOutput" = "Pas de champ %@ dans la sortie";
 "automation.builtIn.aiTranslate" = "IA : chinois ⇄ anglais";
 "automation.builtIn.aiTidy" = "IA : nettoyer le texte";
+"automation.builtIn.plainText" = "Convertir en texte brut";
 "settings.aiService" = "Service IA";
 "settings.aiService.provider" = "Fournisseur";
 "settings.aiService.preset.custom" = "Personnalisé";
@@ -985,6 +997,8 @@ Utilisez %@ pour coller un par un.";
 "settings.updateCheckInterval.72h" = "Tous les 3 jours";
 "settings.includeBetaChannel" = "Rejoindre le canal Bêta";
 "settings.includeBetaChannel.hint" = "Essayez les nouvelles fonctionnalités en avant-première. Peut être instable. Mise à jour automatique vers la version stable.";
+"settings.autoInstallUpdates" = "Installer les mises à jour automatiquement";
+"settings.autoInstallUpdates.hint" = "S'installent en arrière-plan pendant que le Mac est inactif, puis PasteMemo redémarre.";
 "detail.ocr" = "Texte reconnu";
 "detail.ocr.copy" = "Copier le texte";
 "detail.ocr.retry" = "Relancer l'OCR";
@@ -1066,3 +1080,162 @@ Utilisez %@ pour coller un par un.";
 // MARK: - List row metrics
 "meta.chars" = "%@ caractères";
 "meta.lines" = "%@ lignes";
+
+/* Automation: extract / open / outputs */
+"automation.action.convertColor" = "Convertir le format de couleur";
+"automation.action.extractVerificationCode" = "Garder seulement le code de vérification";
+"automation.action.extractLinks" = "Garder seulement les liens";
+"automation.action.runOCR" = "Reconnaître le texte de l’image";
+"automation.action.deleteItem" = "Supprimer l’élément d’origine";
+"automation.action.playSound" = "Jouer un son";
+"automation.action.section.extract" = "Extraire et reconnaître";
+"automation.action.section.open" = "Ouvrir et relais";
+"automation.rule.outputMode.saveToFile" = "Enregistrer dans un dossier";
+"automation.rule.outputMode.postWebhook" = "Envoyer au webhook";
+"automation.output.folder.empty" = "Aucun dossier choisi";
+"automation.output.folder.choose" = "Choisir…";
+"automation.output.folder.invalid" = "Dossier introuvable";
+"automation.output.webhook.placeholder" = "https://";
+"automation.output.webhook.help" = "Envoie du JSON (content, contentType, sourceApp, rule, createdAt). Les éléments sensibles ne sont jamais envoyés.";
+"automation.output.webhook.invalidURL" = "L’adresse doit commencer par http:// ou https://";
+"automation.output.webhook.tooLarge" = "Trop long, non envoyé";
+"automation.output.webhook.failedStatus" = "Échec de l’envoi (HTTP %d)";
+"automation.output.webhook.failed" = "Échec de l’envoi : %@";
+"automation.output.webhook.sent" = "Envoyé";
+"automation.output.webhook.refused" = "Les éléments sensibles ne sont pas envoyés";
+"automation.output.webhook.textOnly" = "Seul du texte peut être envoyé";
+"automation.output.saved" = "Enregistré dans « %@ »";
+"automation.output.saveFailed" = "Échec de l’enregistrement. Vérifiez que le dossier existe encore.";
+
+/* Automation: text toolbox */
+"automation.action.base64Encode" = "Encoder en Base64";
+"automation.action.base64Decode" = "Décoder le Base64";
+"automation.action.jsonFormat" = "Mettre en forme le JSON";
+"automation.action.jsonMinify" = "Compacter le JSON";
+"automation.action.toCamelCase" = "Convertir en camelCase";
+"automation.action.toSnakeCase" = "Convertir en snake_case";
+"automation.action.toHalfWidth" = "Pleine chasse vers demi-chasse";
+"automation.action.toFullWidth" = "Demi-chasse vers pleine chasse";
+"automation.action.simplifiedToTraditional" = "Chinois simplifié vers traditionnel";
+"automation.action.removeDuplicateLines" = "Supprimer les lignes en double";
+"automation.action.sortLines" = "Trier les lignes";
+"automation.action.sortLines.ascending" = "Croissant";
+"automation.action.sortLines.descending" = "Décroissant";
+"automation.action.joinLines" = "Joindre les lignes";
+"automation.action.joinLines.space" = "Espace";
+"automation.action.joinLines.none" = "Sans séparateur";
+"automation.action.removeHTMLTags" = "Supprimer les balises HTML";
+"automation.action.section.format" = "Convertir";
+"automation.action.section.lines" = "Lignes";
+
+/* Automation: conditions */
+"automation.condition.section.content" = "Contenu";
+"automation.condition.section.app" = "Apps";
+"automation.condition.section.state" = "État de l’élément";
+"automation.condition.section.time" = "Heure";
+"automation.condition.targetApp" = "Collage dans";
+"automation.condition.targetApp.help" = "Connu seulement dans le panneau rapide et en collage relais. Les règles déclenchées à la copie ne le remplissent jamais.";
+"automation.condition.contentLength" = "Nombre de caractères";
+"automation.condition.lineCount" = "Nombre de lignes";
+"automation.condition.range.min" = "Min";
+"automation.condition.range.max" = "Max";
+"automation.condition.range.any" = "Indifférent";
+"automation.condition.isPinned" = "Est épinglé";
+"automation.condition.hasRichText" = "A une mise en forme";
+"automation.condition.isSensitive" = "Est marqué comme sensible";
+"automation.condition.inGroup" = "Le groupe est";
+"automation.condition.inGroup.any" = "N’importe quel groupe";
+"automation.condition.timeOfDay" = "Plage horaire";
+"automation.condition.weekday" = "Jour de la semaine";
+"automation.condition.negated" = "Non rempli";
+
+/* Privacy: sensitive retention */
+"settings.privacy.sensitiveRetention" = "Conserver les éléments sensibles";
+"settings.privacy.sensitiveRetention.followHistory" = "Comme l’historique";
+"settings.privacy.sensitiveRetention.minutes" = "%d minutes";
+"settings.privacy.sensitiveRetention.hours" = "%d h";
+"settings.privacy.sensitiveRetention.hint" = "Compté depuis la dernière copie ou le dernier collage, puis supprimé. Les éléments épinglés et ceux des groupes conservés en permanence restent.";
+"settings.privacy.sensitiveRetention.cleanConfirm" = "%d éléments sensibles seront supprimés";
+
+/* Storage */
+"settings.storage" = "Stockage";
+"storage.manage.title" = "Gérer le stockage";
+"storage.manage" = "Gérer";
+"storage.recordCount" = "%@ éléments";
+"storage.scanFailed" = "Impossible de lire les données";
+"storage.scanning" = "Calcul en cours...";
+"storage.part.originals" = "Originaux";
+"storage.part.previews" = "Vignettes";
+"storage.part.richText" = "Texte enrichi";
+"storage.byType" = "Par type";
+"storage.itemCount" = "%@ éléments";
+"storage.autoClean" = "Nettoyage automatique";
+"storage.optimize" = "Optimiser";
+"storage.tiff.title" = "Convertir les originaux TIFF en PNG (sans perte)";
+"storage.tiff.detail" = "%1$@ images · %2$@";
+"storage.tiff.progress" = "Conversion %1$@ sur %2$@";
+"storage.tiff.result" = "%1$@ images converties, %2$@ libérés";
+"storage.tiff.kept" = "%@ images ne peuvent pas être converties sans perte et restent en TIFF";
+"storage.sourceCount" = "%@ sources";
+"storage.grouping.source" = "Par source";
+"storage.typeCount" = "%@ types";
+"storage.column.type" = "Type";
+"storage.typeSelectionSummary" = "%1$@ types sélectionnés · %2$@ éléments · %3$@";
+"storage.searchSources" = "Rechercher une source";
+"storage.allSources" = "Toutes les sources";
+"storage.sourceWithCount" = "%1$@ · %2$@";
+"storage.column.source" = "Source";
+"storage.column.latest" = "Dernière copie";
+"storage.column.count" = "Éléments";
+"storage.column.size" = "Taille";
+"storage.protectedNote" = "Seuls des éléments de PasteMemo sont supprimés, pas vos fichiers d'origine. Les éléments épinglés et ceux des groupes permanents ne sont jamais supprimés.";
+"storage.protectedExcluded" = "Sans compter %@ éléments épinglés ou de groupes permanents";
+"storage.deleteRecords" = "Supprimer les éléments";
+"storage.delete.scope" = "Seuls les éléments de PasteMemo et les copies qu'il conserve sont supprimés ; vos fichiers d'origine ne sont pas touchés. Action irréversible.";
+"storage.selectionSummary" = "%1$@ sources sélectionnées · %2$@ éléments · %3$@";
+"storage.delete.confirm" = "Supprimer %@ éléments ?";
+"storage.deleting" = "Suppression...";
+"storage.empty" = "Rien à nettoyer";
+"storage.time.all" = "Toute la période";
+"storage.time.1month" = "Plus de 1 mois";
+"storage.time.3months" = "Plus de 3 mois";
+"storage.time.6months" = "Plus de 6 mois";
+"storage.time.1year" = "Plus de 1 an";
+"storage.time.custom" = "Période personnalisée...";
+"storage.type.all" = "Tous les types";
+"storage.listSeparator" = ", ";
+"storage.sort.size" = "Les plus volumineux";
+"storage.sort.latest" = "Les plus récents";
+"storage.selectAll" = "Tout sélectionner";
+"storage.deselectAll" = "Tout désélectionner";
+"storage.itemSelectionSummary" = "%1$@ sélectionnés · %2$@";
+"storage.custom.title" = "Période personnalisée";
+"storage.custom.from" = "Du";
+"storage.custom.to" = "Au";
+
+// 拆分 / 撤销
+"action.split" = "Diviser";
+"split.rule.auto" = "Auto";
+"split.rule.line" = "Par ligne";
+"split.rule.paragraph" = "Par paragraphe";
+"split.rule.numbered" = "Par numéro";
+"split.rule.delimiter" = "Séparateur";
+"split.rule.regex" = "Regex";
+"split.switchRule" = "Changer de règle";
+"split.stripNumbering" = "Retirer la numérotation";
+"split.delimiter.chineseComma" = "、";
+"split.delimiter.comma" = "Virgule";
+"split.delimiter.semicolon" = "Point-virgule";
+"split.delimiter.pipe" = "Barre verticale";
+"split.delimiter.tab" = "Tab";
+"split.delimiter.custom" = "Personnalisé";
+"split.regex.placeholder" = "Expression régulière";
+"split.regex.hint" = "Coupe à chaque correspondance ; ^ $ = début et fin de ligne";
+"split.regex.invalid" = "Regex invalide";
+"split.single" = "Un seul morceau";
+"split.tooMany" = "Plus de %d morceaux";
+"split.confirm" = "Diviser en %d";
+"split.undo.toast" = "Divisé en %d éléments";
+"merge.undo.toast" = "%d éléments fusionnés";
+"rule.undo.toast" = "« %@ » exécutée";
+"edit.undo.toast" = "Enregistré";

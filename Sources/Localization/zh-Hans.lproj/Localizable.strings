@@ -106,7 +106,7 @@
 "settings.general" = "通用";
 "settings.nav.back" = "后退";
 "settings.nav.forward" = "前进";
-"settings.update" = "更新";
+"settings.update" = "软件更新";
 "settings.about" = "关于";
 "settings.appearance" = "外观";
 "settings.theme" = "主题";
@@ -163,7 +163,6 @@
 "settings.quickPanelTabTypes" = "标签栏显示的分类";
 "settings.quickPanelTabTypes.hint" = "拖拽调整顺序，置顶和全部也能排。取消勾选可在快捷面板隐藏该分类，主窗口侧边栏不受影响。";
 "settings.quickPanelTabTypes.reset" = "恢复默认";
-"settings.history" = "历史记录";
 "settings.retentionDays" = "保留时长";
 "settings.retentionDays.forever" = "永久";
 "settings.retentionDays.days" = "%d 天";
@@ -181,6 +180,30 @@
 "settings.quickPanelPosition.menuBarIcon" = "菜单栏图标";
 "settings.quickPanelPosition.windowCenter" = "活动窗口中心";
 "settings.quickPanelPosition.screenCenter" = "屏幕中央";
+"settings.quickPanelPresentation" = "快捷面板样式";
+"settings.quickPanelPresentation.window" = "窗口";
+"settings.quickPanelPresentation.shelf" = "贴边条";
+"settings.quickPanelShelfEdge" = "贴边条位置";
+"settings.quickPanelShelfEdge.auto" = "避开输入位置";
+"settings.quickPanelShelfEdge.bottom" = "屏幕底部";
+"settings.quickPanelShelfEdge.top" = "屏幕顶部";
+"shelf.card.chars" = "%d 字";
+"shelf.card.files" = "%d 个文件";
+"shelf.peek.open" = "预览";
+"shelf.peek.close" = "收起";
+"shelfIntro.title" = "快捷面板新样式：贴边条";
+"shelfIntro.subtitle" = "卡片沿屏幕边缘横向排开，出现时避开正在输入的位置。";
+"shelfIntro.avoid.title" = "避开输入位置";
+"shelfIntro.avoid.detail" = "默认从底部出现，会挡住输入位置时改从顶部出现";
+"shelfIntro.cards.title" = "卡片按内容排开";
+"shelfIntro.cards.detail" = "横图宽、竖图窄，短文字放大显示";
+"shelfIntro.order.title" = "按顺序粘贴";
+"shelfIntro.order.detail" = "空格勾选，回车按勾选的顺序粘贴";
+"shelfIntro.path" = "以后在这里切换：";
+"shelfIntro.keep" = "保持原样";
+"shelfIntro.try" = "试试贴边条";
+"shelfIntro.scene.caretLow" = "输入位置在下面 → 从顶部出现";
+"shelfIntro.scene.caretHigh" = "输入位置在上面 → 从底部出现";
 "settings.quickPanelTargetScreen" = "目标屏幕";
 "settings.quickPanelTargetScreen.active" = "活动屏幕";
 "settings.quickPanelTargetScreen.specified" = "指定屏幕";
@@ -424,28 +447,28 @@
 "about.sponsor" = "支持作者";
 
 /* Update */
-"update.available.title" = "新版本的 PasteMemo 已经发布";
-"update.available.beta.title" = "PasteMemo Beta 版本可用";
 "update.beta.warning" = "Beta 版本可能不稳定，安装前建议先备份重要数据。";
-"update.available.message" = "PasteMemo %@ 可供下载，您现在的版本是 %@。要现在下载吗？";
 "update.skip" = "跳过这个版本";
-"update.remind_later" = "稍后提醒我";
 "update.install" = "安装更新";
-"update.downloading" = "正在下载更新...";
-"update.ready" = "可以开始安装了";
 "update.install_restart" = "安装并重启应用";
 "update.cancel" = "取消";
 "update.check_failed" = "检查更新失败";
-"update.check_failed.hint" = "无法获取最新版本信息，请检查网络连接后重试，或前往以下页面手动下载：";
 "update.check_failed.github" = "GitHub 下载";
-"update.check_failed.gitee" = "Gitee 下载";
-"update.check_failed.cancel" = "取消";
-"update.no_updates" = "已是最新版本！";
-"update.no_updates.message" = "PasteMemo %@ 是当前最新版本。";
 "update.download_error" = "下载失败";
 "update.dmg_error" = "更新失败";
 "update.dmg_error.message" = "下载的磁盘映像已损坏，请重新下载更新。";
 "update.download_error.incomplete" = "下载不完整或已中断，请检查网络后重试。";
+"menu.installUpdate" = "更新到 %@…";
+"update.notify.available.title" = "发现新版本 %@";
+"update.notify.installed.title" = "已更新到 %@";
+"update.check" = "检查更新";
+"update.status.checking" = "正在检查更新…";
+"update.status.upToDate" = "已是最新版本";
+"update.status.currentVersion" = "当前版本 %@";
+"update.status.lastChecked" = "上次检查：%@";
+"update.status.downloaded" = "已下载好";
+"update.status.downloaded.auto" = "已下载好，电脑闲置时自动安装";
+"update.section.notes" = "更新内容";
 
 /* Ignored Apps */
 "settings.ignoredApps" = "忽略的应用";
@@ -465,6 +488,7 @@
 
 /* Data Import/Export */
 "dataPorter.section" = "数据";
+"dataPorter.importExport" = "导入与导出";
 "dataPorter.export" = "导出数据";
 "dataPorter.compressing" = "压缩中...";
 "dataPorter.import" = "导入数据";
@@ -536,7 +560,7 @@
 "automation.rule.triggerMode" = "触发模式";
 "automation.rule.triggerMode.automatic" = "自动触发";
 "automation.rule.triggerMode.manual" = "仅手动触发";
-"automation.rule.triggerMode.shortcutManualOnly" = "含快捷指令、AI 改写或关闭面板的规则只能手动触发";
+"automation.rule.triggerMode.shortcutManualOnly" = "规则里有只能手动执行的动作，只能手动触发";
 "automation.rule.outputMode" = "结果去向";
 "automation.rule.outputMode.replaceItem" = "替换当前条目";
 "automation.rule.outputMode.newItem" = "生成新条目";
@@ -585,6 +609,7 @@
 "automation.ai.error.cliBadOutput" = "输出里没有 %@ 字段";
 "automation.builtIn.aiTranslate" = "AI 中英互译";
 "automation.builtIn.aiTidy" = "AI 文字整理";
+"automation.builtIn.plainText" = "转为纯文本";
 "settings.aiService" = "AI 服务";
 "settings.aiService.provider" = "服务商";
 "settings.aiService.preset.custom" = "自定义";
@@ -754,13 +779,6 @@
 
 "filter.sensitive" = "敏感";
 
-"settings.clearData" = "清理数据";
-"settings.clearData.1month" = "删除 1 个月前";
-"settings.clearData.3months" = "删除 3 个月前";
-"settings.clearData.6months" = "删除 6 个月前";
-"settings.clearData.1year" = "删除 1 年前";
-"settings.clearData.all" = "删除全部";
-"settings.clearData.result" = "已删除 %d 条记录";
 
 "settings.sound" = "音效";
 "settings.sound.enabled" = "操作音效";
@@ -898,12 +916,6 @@
 "relay.split" = "拆分";
 "relay.addToQueue" = "加入接力队列";
 "relay.splitAndRelay" = "拆分并接力";
-"relay.split.title" = "拆分为队列";
-"relay.split.delimiter" = "分隔符";
-"relay.split.customPlaceholder" = "输入分隔符...";
-"relay.split.confirm" = "拆分";
-"relay.split.preview" = "将拆分为 %d 条";
-"relay.split.noResult" = "未找到分隔符";
 "relay.delimiter.newline" = "换行";
 "relay.delimiter.comma" = "逗号 (,)";
 "relay.delimiter.chineseComma" = "顿号 (\U3001)";
@@ -933,6 +945,8 @@
 "settings.updateCheckInterval.72h" = "每 3 天";
 "settings.includeBetaChannel" = "参与 Beta 测试";
 "settings.includeBetaChannel.hint" = "提前体验新功能，可能不稳定。Beta 版稳定后会自动升级到正式版。";
+"settings.autoInstallUpdates" = "自动安装更新";
+"settings.autoInstallUpdates.hint" = "电脑闲置时在后台安装并重启 PasteMemo。";
 "analytics.consent.title" = "使用统计";
 "analytics.consent.message" = "是否发送匿名使用统计以帮助改进 PasteMemo？包括应用版本、系统语言和 macOS 版本，不采集任何个人信息。你可以随时在 设置 → 隐私 中更改。";
 "analytics.consent.allow" = "允许";
@@ -1010,3 +1024,162 @@
 // MARK: - List row metrics
 "meta.chars" = "%@ 字";
 "meta.lines" = "%@ 行";
+
+/* Automation: extract / open / outputs */
+"automation.action.convertColor" = "转换颜色格式";
+"automation.action.extractVerificationCode" = "只保留验证码";
+"automation.action.extractLinks" = "只保留链接";
+"automation.action.runOCR" = "识别图中文字";
+"automation.action.deleteItem" = "删除原条目";
+"automation.action.playSound" = "播放提示音";
+"automation.action.section.extract" = "提取与识别";
+"automation.action.section.open" = "打开与接力";
+"automation.rule.outputMode.saveToFile" = "存到文件夹";
+"automation.rule.outputMode.postWebhook" = "发到 Webhook";
+"automation.output.folder.empty" = "未选择文件夹";
+"automation.output.folder.choose" = "选择…";
+"automation.output.folder.invalid" = "找不到这个文件夹";
+"automation.output.webhook.placeholder" = "https://";
+"automation.output.webhook.help" = "发送 JSON（content、contentType、sourceApp、rule、createdAt）。敏感内容不发送。";
+"automation.output.webhook.invalidURL" = "地址要以 http:// 或 https:// 开头";
+"automation.output.webhook.tooLarge" = "内容太长，没有发送";
+"automation.output.webhook.failedStatus" = "发送失败（HTTP %d）";
+"automation.output.webhook.failed" = "发送失败：%@";
+"automation.output.webhook.sent" = "已发送";
+"automation.output.webhook.refused" = "敏感内容不发送";
+"automation.output.webhook.textOnly" = "只能发送文字内容";
+"automation.output.saved" = "已存到「%@」";
+"automation.output.saveFailed" = "保存失败，检查文件夹是否还在";
+
+/* Automation: text toolbox */
+"automation.action.base64Encode" = "Base64 编码";
+"automation.action.base64Decode" = "Base64 解码";
+"automation.action.jsonFormat" = "JSON 格式化";
+"automation.action.jsonMinify" = "JSON 压缩";
+"automation.action.toCamelCase" = "转驼峰命名";
+"automation.action.toSnakeCase" = "转下划线命名";
+"automation.action.toHalfWidth" = "全角转半角";
+"automation.action.toFullWidth" = "半角转全角";
+"automation.action.simplifiedToTraditional" = "简体转繁体";
+"automation.action.removeDuplicateLines" = "删除重复行";
+"automation.action.sortLines" = "按行排序";
+"automation.action.sortLines.ascending" = "升序";
+"automation.action.sortLines.descending" = "降序";
+"automation.action.joinLines" = "合并为一行";
+"automation.action.joinLines.space" = "空格";
+"automation.action.joinLines.none" = "直接拼接";
+"automation.action.removeHTMLTags" = "去掉 HTML 标签";
+"automation.action.section.format" = "格式转换";
+"automation.action.section.lines" = "按行处理";
+
+/* Automation: conditions */
+"automation.condition.section.content" = "内容";
+"automation.condition.section.app" = "应用";
+"automation.condition.section.state" = "条目状态";
+"automation.condition.section.time" = "时间";
+"automation.condition.targetApp" = "粘贴到的应用是";
+"automation.condition.targetApp.help" = "只在快捷面板和接力粘贴时能判断，复制时自动触发的规则不会满足这一条";
+"automation.condition.contentLength" = "字数范围";
+"automation.condition.lineCount" = "行数范围";
+"automation.condition.range.min" = "最少";
+"automation.condition.range.max" = "最多";
+"automation.condition.range.any" = "不限";
+"automation.condition.isPinned" = "已置顶";
+"automation.condition.hasRichText" = "带格式";
+"automation.condition.isSensitive" = "已标记为敏感";
+"automation.condition.inGroup" = "所在分组是";
+"automation.condition.inGroup.any" = "任意分组";
+"automation.condition.timeOfDay" = "时间段";
+"automation.condition.weekday" = "星期";
+"automation.condition.negated" = "不满足";
+
+/* Privacy: sensitive retention */
+"settings.privacy.sensitiveRetention" = "敏感条目保留";
+"settings.privacy.sensitiveRetention.followHistory" = "跟随保留时长";
+"settings.privacy.sensitiveRetention.minutes" = "%d 分钟";
+"settings.privacy.sensitiveRetention.hours" = "%d 小时";
+"settings.privacy.sensitiveRetention.hint" = "从最后一次复制或粘贴算起，到时自动删除。置顶和永久保留分组里的条目不删。";
+"settings.privacy.sensitiveRetention.cleanConfirm" = "将删除 %d 条敏感条目";
+
+/* Storage */
+"settings.storage" = "存储空间";
+"storage.manage.title" = "管理存储空间";
+"storage.manage" = "管理";
+"storage.recordCount" = "%@ 条记录";
+"storage.scanFailed" = "无法读取数据";
+"storage.scanning" = "正在计算...";
+"storage.part.originals" = "原图";
+"storage.part.previews" = "缩略图";
+"storage.part.richText" = "富文本";
+"storage.byType" = "按类型";
+"storage.itemCount" = "%@ 条";
+"storage.autoClean" = "自动清理";
+"storage.optimize" = "优化";
+"storage.tiff.title" = "TIFF 原图无损转为 PNG";
+"storage.tiff.detail" = "%1$@ 张 · %2$@";
+"storage.tiff.progress" = "正在转换 %1$@ / %2$@";
+"storage.tiff.result" = "已转换 %1$@ 张，省 %2$@";
+"storage.tiff.kept" = "%@ 张无法无损转换，保留 TIFF";
+"storage.sourceCount" = "共 %@ 个来源";
+"storage.grouping.source" = "按来源";
+"storage.typeCount" = "共 %@ 种类型";
+"storage.column.type" = "类型";
+"storage.typeSelectionSummary" = "已选 %1$@ 种类型 · %2$@ 条 · %3$@";
+"storage.searchSources" = "搜索来源";
+"storage.allSources" = "全部来源";
+"storage.sourceWithCount" = "%1$@ · %2$@";
+"storage.column.source" = "来源";
+"storage.column.latest" = "最近时间";
+"storage.column.count" = "条数";
+"storage.column.size" = "占用";
+"storage.protectedNote" = "删除的是 PasteMemo 里的记录，原文件不受影响。置顶和「永久保存」分组里的不会删除。";
+"storage.protectedExcluded" = "不含置顶和「永久保存」分组里的 %@ 条";
+"storage.deleteRecords" = "删除记录";
+"storage.delete.scope" = "只删除 PasteMemo 里的记录和副本，原文件不受影响。此操作不可恢复，确定要继续吗？";
+"storage.selectionSummary" = "已选 %1$@ 个来源 · %2$@ 条 · %3$@";
+"storage.delete.confirm" = "将删除 %@ 条记录";
+"storage.deleting" = "正在删除...";
+"storage.empty" = "没有可清理的内容";
+"storage.time.all" = "全部时间";
+"storage.time.1month" = "1 个月前";
+"storage.time.3months" = "3 个月前";
+"storage.time.6months" = "6 个月前";
+"storage.time.1year" = "1 年前";
+"storage.time.custom" = "自定义时间...";
+"storage.type.all" = "全部类型";
+"storage.listSeparator" = "、";
+"storage.sort.size" = "占用从大到小";
+"storage.sort.latest" = "最近复制";
+"storage.selectAll" = "全选";
+"storage.deselectAll" = "取消全选";
+"storage.itemSelectionSummary" = "已选 %1$@ 条 · %2$@";
+"storage.custom.title" = "自定义时间";
+"storage.custom.from" = "开始";
+"storage.custom.to" = "结束";
+
+// 拆分 / 撤销
+"action.split" = "拆分";
+"split.rule.auto" = "自动";
+"split.rule.line" = "按行";
+"split.rule.paragraph" = "按段落";
+"split.rule.numbered" = "按编号";
+"split.rule.delimiter" = "分隔符";
+"split.rule.regex" = "正则";
+"split.switchRule" = "切换规则";
+"split.stripNumbering" = "去掉序号";
+"split.delimiter.chineseComma" = "顿号";
+"split.delimiter.comma" = "逗号";
+"split.delimiter.semicolon" = "分号";
+"split.delimiter.pipe" = "竖线";
+"split.delimiter.tab" = "Tab";
+"split.delimiter.custom" = "自定义";
+"split.regex.placeholder" = "正则表达式";
+"split.regex.hint" = "匹配处断开，^ $ 匹配行首行尾";
+"split.regex.invalid" = "正则有误";
+"split.single" = "只有 1 段";
+"split.tooMany" = "超过 %d 段";
+"split.confirm" = "拆成 %d 条";
+"split.undo.toast" = "已拆成 %d 条";
+"merge.undo.toast" = "已合并 %d 条";
+"rule.undo.toast" = "已执行「%@」";
+"edit.undo.toast" = "已保存";

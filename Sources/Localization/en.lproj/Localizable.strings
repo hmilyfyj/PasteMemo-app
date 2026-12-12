@@ -106,7 +106,7 @@
 "settings.general" = "General";
 "settings.nav.back" = "Back";
 "settings.nav.forward" = "Forward";
-"settings.update" = "Update";
+"settings.update" = "Software Update";
 "settings.about" = "About";
 "settings.appearance" = "Appearance";
 "settings.theme" = "Theme";
@@ -163,7 +163,6 @@
 "settings.quickPanelTabTypes" = "Tab bar categories";
 "settings.quickPanelTabTypes.hint" = "Drag to reorder. Unchecking hides the tab in the Quick Panel; the main window sidebar is unaffected.";
 "settings.quickPanelTabTypes.reset" = "Reset";
-"settings.history" = "History";
 "settings.retentionDays" = "Keep History";
 "settings.retentionDays.forever" = "Forever";
 "settings.retentionDays.days" = "%d days";
@@ -181,6 +180,30 @@
 "settings.quickPanelPosition.menuBarIcon" = "Menu Bar Icon";
 "settings.quickPanelPosition.windowCenter" = "Active Window Center";
 "settings.quickPanelPosition.screenCenter" = "Screen Center";
+"settings.quickPanelPresentation" = "Quick Panel Style";
+"settings.quickPanelPresentation.window" = "Window";
+"settings.quickPanelPresentation.shelf" = "Edge Bar";
+"settings.quickPanelShelfEdge" = "Edge Bar Position";
+"settings.quickPanelShelfEdge.auto" = "Away from Input";
+"settings.quickPanelShelfEdge.bottom" = "Screen Bottom";
+"settings.quickPanelShelfEdge.top" = "Screen Top";
+"shelf.card.chars" = "%d chars";
+"shelf.card.files" = "%d files";
+"shelf.peek.open" = "Preview";
+"shelf.peek.close" = "Collapse";
+"shelfIntro.title" = "New Quick Panel Style: Edge Bar";
+"shelfIntro.subtitle" = "Cards line up along the screen edge and appear away from where you’re typing.";
+"shelfIntro.avoid.title" = "Away from Your Typing";
+"shelfIntro.avoid.detail" = "Slides up from the bottom, or down from the top when the bottom would cover where you’re typing";
+"shelfIntro.cards.title" = "Cards Fit the Content";
+"shelfIntro.cards.detail" = "Wide images get wide cards, tall ones narrow; short text shows larger";
+"shelfIntro.order.title" = "Paste in Order";
+"shelfIntro.order.detail" = "Press Space to pick, Return pastes in the order you picked";
+"shelfIntro.path" = "Switch it anytime:";
+"shelfIntro.keep" = "Keep Current";
+"shelfIntro.try" = "Try Edge Bar";
+"shelfIntro.scene.caretLow" = "Typing at the bottom → appears at the top";
+"shelfIntro.scene.caretHigh" = "Typing at the top → appears at the bottom";
 "settings.quickPanelTargetScreen" = "Target Screen";
 "settings.quickPanelTargetScreen.active" = "Active Screen";
 "settings.quickPanelTargetScreen.specified" = "Specified Screen";
@@ -423,28 +446,28 @@
 "about.sponsor" = "Support the Author";
 
 /* Update */
-"update.available.title" = "A new version of PasteMemo is available!";
-"update.available.beta.title" = "A new PasteMemo Beta is available";
 "update.beta.warning" = "Beta builds may be unstable. Back up important data before installing.";
-"update.available.message" = "PasteMemo %@ is available — you have %@. Would you like to download it now?";
 "update.skip" = "Skip This Version";
-"update.remind_later" = "Remind Me Later";
 "update.install" = "Install Update";
-"update.downloading" = "Downloading update...";
-"update.ready" = "Ready to install";
 "update.install_restart" = "Install and Restart";
 "update.cancel" = "Cancel";
 "update.check_failed" = "Check for Updates Failed";
-"update.check_failed.hint" = "Unable to fetch the latest version info. Please check your network connection and try again, or download manually from:";
 "update.check_failed.github" = "GitHub Download";
-"update.check_failed.gitee" = "Gitee Download";
-"update.check_failed.cancel" = "Cancel";
-"update.no_updates" = "You're up to date!";
-"update.no_updates.message" = "PasteMemo %@ is the latest version.";
 "update.download_error" = "Download Failed";
 "update.dmg_error" = "Update Failed";
 "update.dmg_error.message" = "The downloaded disk image is corrupted. Please try downloading the update again.";
 "update.download_error.incomplete" = "The download was incomplete or interrupted. Please check your network and try again.";
+"menu.installUpdate" = "Update to %@…";
+"update.notify.available.title" = "PasteMemo %@ is available";
+"update.notify.installed.title" = "Updated to PasteMemo %@";
+"update.check" = "Check for Updates";
+"update.status.checking" = "Checking for updates…";
+"update.status.upToDate" = "PasteMemo is up to date";
+"update.status.currentVersion" = "Current version %@";
+"update.status.lastChecked" = "Last checked %@";
+"update.status.downloaded" = "Downloaded";
+"update.status.downloaded.auto" = "Downloaded. Installs automatically when your Mac is idle.";
+"update.section.notes" = "What's New";
 
 /* Ignored Apps */
 "settings.ignoredApps" = "Ignored Apps";
@@ -464,6 +487,7 @@
 
 /* Data Import/Export */
 "dataPorter.section" = "Data";
+"dataPorter.importExport" = "Import & Export";
 "dataPorter.export" = "Export Data";
 "dataPorter.compressing" = "Compressing...";
 "dataPorter.import" = "Import Data";
@@ -535,7 +559,7 @@
 "automation.rule.triggerMode" = "Trigger";
 "automation.rule.triggerMode.automatic" = "Automatic";
 "automation.rule.triggerMode.manual" = "Manual only";
-"automation.rule.triggerMode.shortcutManualOnly" = "Rules with Run Shortcut, AI rewrite or Close Quick Panel only work with manual trigger";
+"automation.rule.triggerMode.shortcutManualOnly" = "This rule has actions that only run manually, so it can only be triggered manually";
 "automation.rule.outputMode" = "Result goes to";
 "automation.rule.outputMode.replaceItem" = "Replace this item";
 "automation.rule.outputMode.newItem" = "New item";
@@ -584,6 +608,7 @@
 "automation.ai.error.cliBadOutput" = "No %@ field in the output";
 "automation.builtIn.aiTranslate" = "AI: translate Chinese ⇄ English";
 "automation.builtIn.aiTidy" = "AI: tidy up text";
+"automation.builtIn.plainText" = "Convert to plain text";
 "settings.aiService" = "AI Service";
 "settings.aiService.provider" = "Provider";
 "settings.aiService.preset.custom" = "Custom";
@@ -753,13 +778,6 @@
 
 "filter.sensitive" = "Sensitive";
 
-"settings.clearData" = "Clear Data";
-"settings.clearData.1month" = "Older than 1 month";
-"settings.clearData.3months" = "Older than 3 months";
-"settings.clearData.6months" = "Older than 6 months";
-"settings.clearData.1year" = "Older than 1 year";
-"settings.clearData.all" = "Delete all";
-"settings.clearData.result" = "%d items deleted";
 
 "settings.sound" = "Sound";
 "settings.sound.enabled" = "Sound effects";
@@ -897,12 +915,6 @@
 "relay.split" = "Split";
 "relay.addToQueue" = "Add to Relay Queue";
 "relay.splitAndRelay" = "Split & Relay";
-"relay.split.title" = "Split into Queue";
-"relay.split.delimiter" = "Delimiter";
-"relay.split.customPlaceholder" = "Enter delimiter...";
-"relay.split.confirm" = "Split";
-"relay.split.preview" = "Will split into %d items";
-"relay.split.noResult" = "Delimiter not found";
 "relay.delimiter.newline" = "Newline";
 "relay.delimiter.comma" = "Comma (,)";
 "relay.delimiter.chineseComma" = "Chinese Comma (\U3001)";
@@ -933,6 +945,8 @@
 "settings.updateCheckInterval.72h" = "Every 3 days";
 "settings.includeBetaChannel" = "Join Beta Channel";
 "settings.includeBetaChannel.hint" = "Try new features early. May be unstable. Auto-upgrades to stable when ready.";
+"settings.autoInstallUpdates" = "Install updates automatically";
+"settings.autoInstallUpdates.hint" = "Installs in the background while your Mac is idle, then restarts PasteMemo.";
 "analytics.consent.title" = "Usage Statistics";
 "analytics.consent.message" = "Would you like to send anonymous usage statistics to help improve PasteMemo? This includes app version, system language, and macOS version. No personal data is collected. You can change this anytime in Settings → Privacy.";
 "analytics.consent.allow" = "Allow";
@@ -1010,3 +1024,162 @@
 // MARK: - List row metrics
 "meta.chars" = "%@ chars";
 "meta.lines" = "%@ lines";
+
+/* Automation: extract / open / outputs */
+"automation.action.convertColor" = "Convert Color Format";
+"automation.action.extractVerificationCode" = "Keep Only Verification Code";
+"automation.action.extractLinks" = "Keep Only Links";
+"automation.action.runOCR" = "Recognize Text in Image";
+"automation.action.deleteItem" = "Delete Original Clip";
+"automation.action.playSound" = "Play Sound";
+"automation.action.section.extract" = "Extract & Recognize";
+"automation.action.section.open" = "Open & Relay";
+"automation.rule.outputMode.saveToFile" = "Save to Folder";
+"automation.rule.outputMode.postWebhook" = "Send to Webhook";
+"automation.output.folder.empty" = "No folder selected";
+"automation.output.folder.choose" = "Choose…";
+"automation.output.folder.invalid" = "Folder not found";
+"automation.output.webhook.placeholder" = "https://";
+"automation.output.webhook.help" = "Sends JSON (content, contentType, sourceApp, rule, createdAt). Sensitive clips are never sent.";
+"automation.output.webhook.invalidURL" = "The address must start with http:// or https://";
+"automation.output.webhook.tooLarge" = "Too long to send";
+"automation.output.webhook.failedStatus" = "Send failed (HTTP %d)";
+"automation.output.webhook.failed" = "Send failed: %@";
+"automation.output.webhook.sent" = "Sent";
+"automation.output.webhook.refused" = "Sensitive clips aren’t sent";
+"automation.output.webhook.textOnly" = "Only text can be sent";
+"automation.output.saved" = "Saved to “%@”";
+"automation.output.saveFailed" = "Couldn’t save. Check that the folder is still there.";
+
+/* Automation: text toolbox */
+"automation.action.base64Encode" = "Base64 Encode";
+"automation.action.base64Decode" = "Base64 Decode";
+"automation.action.jsonFormat" = "Format JSON";
+"automation.action.jsonMinify" = "Minify JSON";
+"automation.action.toCamelCase" = "To camelCase";
+"automation.action.toSnakeCase" = "To snake_case";
+"automation.action.toHalfWidth" = "Full-Width to Half-Width";
+"automation.action.toFullWidth" = "Half-Width to Full-Width";
+"automation.action.simplifiedToTraditional" = "Simplified to Traditional Chinese";
+"automation.action.removeDuplicateLines" = "Remove Duplicate Lines";
+"automation.action.sortLines" = "Sort Lines";
+"automation.action.sortLines.ascending" = "A to Z";
+"automation.action.sortLines.descending" = "Z to A";
+"automation.action.joinLines" = "Join Lines";
+"automation.action.joinLines.space" = "Space";
+"automation.action.joinLines.none" = "Nothing";
+"automation.action.removeHTMLTags" = "Remove HTML Tags";
+"automation.action.section.format" = "Convert";
+"automation.action.section.lines" = "Lines";
+
+/* Automation: conditions */
+"automation.condition.section.content" = "Content";
+"automation.condition.section.app" = "Apps";
+"automation.condition.section.state" = "Clip State";
+"automation.condition.section.time" = "Time";
+"automation.condition.targetApp" = "Pasting into";
+"automation.condition.targetApp.help" = "Known only in the Quick Panel and when relay-pasting. Rules triggered on copy never meet this.";
+"automation.condition.contentLength" = "Character count";
+"automation.condition.lineCount" = "Line count";
+"automation.condition.range.min" = "Min";
+"automation.condition.range.max" = "Max";
+"automation.condition.range.any" = "Any";
+"automation.condition.isPinned" = "Is pinned";
+"automation.condition.hasRichText" = "Has formatting";
+"automation.condition.isSensitive" = "Is marked sensitive";
+"automation.condition.inGroup" = "Group is";
+"automation.condition.inGroup.any" = "Any group";
+"automation.condition.timeOfDay" = "Time of day";
+"automation.condition.weekday" = "Day of week";
+"automation.condition.negated" = "Not met";
+
+/* Privacy: sensitive retention */
+"settings.privacy.sensitiveRetention" = "Keep sensitive clips";
+"settings.privacy.sensitiveRetention.followHistory" = "Same as history";
+"settings.privacy.sensitiveRetention.minutes" = "%d minutes";
+"settings.privacy.sensitiveRetention.hours" = "%d hour(s)";
+"settings.privacy.sensitiveRetention.hint" = "Counted from the last copy or paste, then deleted. Pinned clips and clips in groups kept permanently stay.";
+"settings.privacy.sensitiveRetention.cleanConfirm" = "%d sensitive clips will be deleted";
+
+/* Storage */
+"settings.storage" = "Storage";
+"storage.manage.title" = "Manage Storage";
+"storage.manage" = "Manage";
+"storage.recordCount" = "%@ items";
+"storage.scanFailed" = "Couldn't read the data";
+"storage.scanning" = "Calculating...";
+"storage.part.originals" = "Originals";
+"storage.part.previews" = "Thumbnails";
+"storage.part.richText" = "Rich text";
+"storage.byType" = "By Type";
+"storage.itemCount" = "%@ items";
+"storage.autoClean" = "Auto Cleanup";
+"storage.optimize" = "Optimize";
+"storage.tiff.title" = "Convert TIFF originals to PNG (lossless)";
+"storage.tiff.detail" = "%1$@ images · %2$@";
+"storage.tiff.progress" = "Converting %1$@ of %2$@";
+"storage.tiff.result" = "Converted %1$@ images, saved %2$@";
+"storage.tiff.kept" = "%@ images can't be converted losslessly and stay TIFF";
+"storage.sourceCount" = "%@ sources";
+"storage.grouping.source" = "By Source";
+"storage.typeCount" = "%@ types";
+"storage.column.type" = "Type";
+"storage.typeSelectionSummary" = "%1$@ types selected · %2$@ items · %3$@";
+"storage.searchSources" = "Search sources";
+"storage.allSources" = "All Sources";
+"storage.sourceWithCount" = "%1$@ · %2$@";
+"storage.column.source" = "Source";
+"storage.column.latest" = "Last Copied";
+"storage.column.count" = "Items";
+"storage.column.size" = "Size";
+"storage.protectedNote" = "Deleting removes items from PasteMemo; your original files aren't touched. Pinned items and items in permanent groups are never deleted.";
+"storage.protectedExcluded" = "Not counting %@ pinned or permanent-group items";
+"storage.deleteRecords" = "Delete Items";
+"storage.delete.scope" = "Only PasteMemo's items and the copies it keeps are deleted; your original files aren't touched. This can't be undone.";
+"storage.selectionSummary" = "%1$@ sources selected · %2$@ items · %3$@";
+"storage.delete.confirm" = "Delete %@ items?";
+"storage.deleting" = "Deleting...";
+"storage.empty" = "Nothing to clean up";
+"storage.time.all" = "All Time";
+"storage.time.1month" = "Older than 1 month";
+"storage.time.3months" = "Older than 3 months";
+"storage.time.6months" = "Older than 6 months";
+"storage.time.1year" = "Older than 1 year";
+"storage.time.custom" = "Custom Range...";
+"storage.type.all" = "All Types";
+"storage.listSeparator" = ", ";
+"storage.sort.size" = "Largest First";
+"storage.sort.latest" = "Most Recent";
+"storage.selectAll" = "Select All";
+"storage.deselectAll" = "Deselect All";
+"storage.itemSelectionSummary" = "%1$@ selected · %2$@";
+"storage.custom.title" = "Custom Range";
+"storage.custom.from" = "From";
+"storage.custom.to" = "To";
+
+// 拆分 / 撤销
+"action.split" = "Split";
+"split.rule.auto" = "Auto";
+"split.rule.line" = "By line";
+"split.rule.paragraph" = "By paragraph";
+"split.rule.numbered" = "By number";
+"split.rule.delimiter" = "Delimiter";
+"split.rule.regex" = "Regex";
+"split.switchRule" = "Switch rule";
+"split.stripNumbering" = "Remove numbering";
+"split.delimiter.chineseComma" = "、";
+"split.delimiter.comma" = "Comma";
+"split.delimiter.semicolon" = "Semicolon";
+"split.delimiter.pipe" = "Pipe";
+"split.delimiter.tab" = "Tab";
+"split.delimiter.custom" = "Custom";
+"split.regex.placeholder" = "Regular expression";
+"split.regex.hint" = "Splits at each match; ^ $ match line starts and ends";
+"split.regex.invalid" = "Invalid regex";
+"split.single" = "Only 1 piece";
+"split.tooMany" = "More than %d pieces";
+"split.confirm" = "Split into %d";
+"split.undo.toast" = "Split into %d items";
+"merge.undo.toast" = "Merged %d items";
+"rule.undo.toast" = "Applied “%@”";
+"edit.undo.toast" = "Saved";

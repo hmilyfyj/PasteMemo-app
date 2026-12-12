@@ -63,7 +63,7 @@
 "settings.general" = "一般";
 "settings.nav.back" = "戻る";
 "settings.nav.forward" = "進む";
-"settings.update" = "アップデート";
+"settings.update" = "ソフトウェアアップデート";
 "settings.about" = "このアプリについて";
 "settings.appearance" = "外観";
 "settings.theme" = "テーマ";
@@ -189,7 +189,6 @@
 "settings.quickPanelTabTypes" = "タブバーに表示するカテゴリ";
 "settings.quickPanelTabTypes.hint" = "ドラッグで並び替え。チェックを外すとクイックパネルで非表示になります（サイドバーはそのまま）。";
 "settings.quickPanelTabTypes.reset" = "デフォルトに戻す";
-"settings.history" = "履歴";
 "settings.retentionDays" = "履歴の保持";
 "settings.retentionDays.forever" = "永久";
 "settings.retentionDays.days" = "%d日";
@@ -207,6 +206,30 @@
 "settings.quickPanelPosition.menuBarIcon" = "メニューバーアイコン";
 "settings.quickPanelPosition.windowCenter" = "アクティブウィンドウの中央";
 "settings.quickPanelPosition.screenCenter" = "画面中央";
+"settings.quickPanelPresentation" = "クイックパネルのスタイル";
+"settings.quickPanelPresentation.window" = "ウィンドウ";
+"settings.quickPanelPresentation.shelf" = "エッジバー";
+"settings.quickPanelShelfEdge" = "エッジバーの位置";
+"settings.quickPanelShelfEdge.auto" = "入力位置を避ける";
+"settings.quickPanelShelfEdge.bottom" = "画面下部";
+"settings.quickPanelShelfEdge.top" = "画面上部";
+"shelf.card.chars" = "%d 文字";
+"shelf.card.files" = "%d 個のファイル";
+"shelf.peek.open" = "プレビュー";
+"shelf.peek.close" = "閉じる";
+"shelfIntro.title" = "クイックパネルの新スタイル：エッジバー";
+"shelfIntro.subtitle" = "カードが画面の端に横並びで表示され、入力中の位置を避けて現れます。";
+"shelfIntro.avoid.title" = "入力位置を避ける";
+"shelfIntro.avoid.detail" = "通常は下から表示し、入力位置が隠れる場合は上から表示";
+"shelfIntro.cards.title" = "内容に合わせたカード";
+"shelfIntro.cards.detail" = "横長の画像は広く、縦長は狭く、短いテキストは大きく表示";
+"shelfIntro.order.title" = "順番に貼り付け";
+"shelfIntro.order.detail" = "スペースで選択し、Return で選んだ順に貼り付け";
+"shelfIntro.path" = "あとで切り替える場所：";
+"shelfIntro.keep" = "このまま";
+"shelfIntro.try" = "エッジバーを試す";
+"shelfIntro.scene.caretLow" = "入力位置が下 → 上から表示";
+"shelfIntro.scene.caretHigh" = "入力位置が上 → 下から表示";
 "settings.quickPanelTargetScreen" = "対象画面";
 "settings.quickPanelTargetScreen.active" = "アクティブ画面";
 "settings.quickPanelTargetScreen.specified" = "指定画面";
@@ -289,28 +312,28 @@
 "help.tip.search" = "検索ボックスに入力して即座にクリップを検索";
 
 /* Update */
-"update.available.title" = "PasteMemoの新しいバージョンが利用可能です！";
-"update.available.beta.title" = "PasteMemoの新しいベータ版が利用可能です";
 "update.beta.warning" = "ベータ版は不安定な場合があります。インストール前に重要なデータをバックアップしてください。";
-"update.available.message" = "PasteMemo %@ が利用可能です — 現在のバージョンは %@ です。今すぐダウンロードしますか？";
 "update.skip" = "このバージョンをスキップ";
-"update.remind_later" = "後で通知";
 "update.install" = "アップデートをインストール";
-"update.downloading" = "アップデートをダウンロード中...";
-"update.ready" = "インストール準備完了";
 "update.install_restart" = "インストールして再起動";
 "update.cancel" = "キャンセル";
 "update.check_failed" = "アップデートの確認に失敗しました";
-"update.check_failed.hint" = "最新バージョンの情報を取得できませんでした。ネットワーク接続を確認して再試行するか、以下のページから手動でダウンロードしてください：";
 "update.check_failed.github" = "GitHub ダウンロード";
-"update.check_failed.gitee" = "Gitee ダウンロード";
-"update.check_failed.cancel" = "キャンセル";
-"update.no_updates" = "最新版です！";
-"update.no_updates.message" = "PasteMemo %@ は最新バージョンです。";
 "update.download_error" = "ダウンロード失敗";
 "update.dmg_error" = "アップデート失敗";
 "update.dmg_error.message" = "ダウンロードしたディスクイメージが破損しています。再度ダウンロードしてください。";
 "update.download_error.incomplete" = "ダウンロードが未完了または中断されました。ネットワークを確認して再試行してください。";
+"menu.installUpdate" = "%@ にアップデート…";
+"update.notify.available.title" = "PasteMemo %@ が利用可能です";
+"update.notify.installed.title" = "PasteMemo %@ にアップデートしました";
+"update.check" = "アップデートを確認";
+"update.status.checking" = "アップデートを確認中…";
+"update.status.upToDate" = "PasteMemo は最新です";
+"update.status.currentVersion" = "現在のバージョン %@";
+"update.status.lastChecked" = "最終確認：%@";
+"update.status.downloaded" = "ダウンロード済み";
+"update.status.downloaded.auto" = "ダウンロード済み。Mac を使っていないときに自動でインストールします。";
+"update.section.notes" = "アップデート内容";
 
 /* About */
 "about.description" = "macOS向けスマートクリップボードマネージャー";
@@ -334,6 +357,7 @@
 
 /* Data Import/Export */
 "dataPorter.section" = "データ";
+"dataPorter.importExport" = "読み込みと書き出し";
 "dataPorter.export" = "データをエクスポート";
 "dataPorter.compressing" = "圧縮中...";
 "dataPorter.import" = "データをインポート";
@@ -437,7 +461,6 @@
 
 "filter.sensitive" = "機密";
 
-"settings.clearData" = "データを消去";
 
 "settings.sound" = "サウンド";
 "settings.sound.enabled" = "効果音";
@@ -578,12 +601,6 @@
 "relay.split" = "分割";
 "relay.addToQueue" = "リレーキューに追加";
 "relay.splitAndRelay" = "分割してリレー";
-"relay.split.title" = "キューに分割";
-"relay.split.delimiter" = "区切り文字";
-"relay.split.customPlaceholder" = "区切り文字を入力...";
-"relay.split.confirm" = "分割";
-"relay.split.preview" = "%d 件に分割されます";
-"relay.split.noResult" = "区切り文字が見つかりません";
 "relay.delimiter.newline" = "改行";
 "relay.delimiter.comma" = "カンマ (,)";
 "relay.delimiter.chineseComma" = "読点 (、)";
@@ -727,12 +744,6 @@
 "stats.clips" = "クリップ";
 
 /* Settings - Clear Data */
-"settings.clearData.1month" = "1ヶ月以上前";
-"settings.clearData.1year" = "1年以上前";
-"settings.clearData.3months" = "3ヶ月以上前";
-"settings.clearData.6months" = "6ヶ月以上前";
-"settings.clearData.all" = "すべて削除";
-"settings.clearData.result" = "%d 件を削除しました";
 
 /* Settings - Double Tap */
 "settings.doubleTap" = "ダブルタップで開く";
@@ -781,7 +792,7 @@
 "automation.rule.triggerMode" = "トリガー";
 "automation.rule.triggerMode.automatic" = "自動";
 "automation.rule.triggerMode.manual" = "手動のみ";
-"automation.rule.triggerMode.shortcutManualOnly" = "ショートカット実行・AIで書き換え・クイックパネルを閉じる を含むルールは手動トリガーのみ";
+"automation.rule.triggerMode.shortcutManualOnly" = "手動でしか実行できないアクションを含むため、手動トリガーのみ";
 "automation.rule.outputMode" = "結果の出力先";
 "automation.rule.outputMode.replaceItem" = "この項目を置き換え";
 "automation.rule.outputMode.newItem" = "新しい項目を作成";
@@ -830,6 +841,7 @@
 "automation.ai.error.cliBadOutput" = "出力に %@ フィールドがありません";
 "automation.builtIn.aiTranslate" = "AI：中国語⇄英語 翻訳";
 "automation.builtIn.aiTidy" = "AI：テキスト整理";
+"automation.builtIn.plainText" = "プレーンテキストに変換";
 "settings.aiService" = "AIサービス";
 "settings.aiService.provider" = "プロバイダ";
 "settings.aiService.preset.custom" = "カスタム";
@@ -985,6 +997,8 @@
 "settings.updateCheckInterval.72h" = "3日ごと";
 "settings.includeBetaChannel" = "Beta チャンネルに参加";
 "settings.includeBetaChannel.hint" = "新機能をいち早く試せます。不安定な場合があります。安定版が出ると自動的に更新されます。";
+"settings.autoInstallUpdates" = "アップデートを自動的にインストール";
+"settings.autoInstallUpdates.hint" = "Mac を使っていないあいだにバックグラウンドでインストールし、PasteMemo を再起動します。";
 "analytics.consent.title" = "使用統計";
 "analytics.consent.message" = "PasteMemo の改善のため匿名使用統計を送信しますか？アプリバージョン、システム言語、macOS バージョンが含まれます。個人情報は収集されません。設定 → プライバシーでいつでも変更できます。";
 "analytics.consent.allow" = "許可";
@@ -1062,3 +1076,162 @@
 // MARK: - List row metrics
 "meta.chars" = "%@ 文字";
 "meta.lines" = "%@ 行";
+
+/* Automation: extract / open / outputs */
+"automation.action.convertColor" = "カラー形式を変換";
+"automation.action.extractVerificationCode" = "認証コードだけ残す";
+"automation.action.extractLinks" = "リンクだけ残す";
+"automation.action.runOCR" = "画像内の文字を認識";
+"automation.action.deleteItem" = "元の項目を削除";
+"automation.action.playSound" = "サウンドを再生";
+"automation.action.section.extract" = "抽出・認識";
+"automation.action.section.open" = "開く・リレー";
+"automation.rule.outputMode.saveToFile" = "フォルダに保存";
+"automation.rule.outputMode.postWebhook" = "Webhook に送信";
+"automation.output.folder.empty" = "フォルダ未選択";
+"automation.output.folder.choose" = "選択…";
+"automation.output.folder.invalid" = "フォルダが見つかりません";
+"automation.output.webhook.placeholder" = "https://";
+"automation.output.webhook.help" = "JSON（content、contentType、sourceApp、rule、createdAt）を送信します。機密項目は送信しません。";
+"automation.output.webhook.invalidURL" = "アドレスは http:// か https:// で始めてください";
+"automation.output.webhook.tooLarge" = "長すぎるため送信しませんでした";
+"automation.output.webhook.failedStatus" = "送信に失敗しました（HTTP %d）";
+"automation.output.webhook.failed" = "送信に失敗しました：%@";
+"automation.output.webhook.sent" = "送信しました";
+"automation.output.webhook.refused" = "機密項目は送信しません";
+"automation.output.webhook.textOnly" = "送信できるのはテキストのみです";
+"automation.output.saved" = "「%@」に保存しました";
+"automation.output.saveFailed" = "保存できませんでした。フォルダがあるか確認してください";
+
+/* Automation: text toolbox */
+"automation.action.base64Encode" = "Base64 エンコード";
+"automation.action.base64Decode" = "Base64 デコード";
+"automation.action.jsonFormat" = "JSON を整形";
+"automation.action.jsonMinify" = "JSON を圧縮";
+"automation.action.toCamelCase" = "キャメルケースに変換";
+"automation.action.toSnakeCase" = "スネークケースに変換";
+"automation.action.toHalfWidth" = "全角を半角に";
+"automation.action.toFullWidth" = "半角を全角に";
+"automation.action.simplifiedToTraditional" = "簡体字を繁体字に";
+"automation.action.removeDuplicateLines" = "重複行を削除";
+"automation.action.sortLines" = "行を並べ替え";
+"automation.action.sortLines.ascending" = "昇順";
+"automation.action.sortLines.descending" = "降順";
+"automation.action.joinLines" = "1 行に結合";
+"automation.action.joinLines.space" = "スペース";
+"automation.action.joinLines.none" = "区切りなし";
+"automation.action.removeHTMLTags" = "HTML タグを削除";
+"automation.action.section.format" = "変換";
+"automation.action.section.lines" = "行の処理";
+
+/* Automation: conditions */
+"automation.condition.section.content" = "内容";
+"automation.condition.section.app" = "アプリ";
+"automation.condition.section.state" = "項目の状態";
+"automation.condition.section.time" = "時間";
+"automation.condition.targetApp" = "貼り付け先アプリが";
+"automation.condition.targetApp.help" = "クイックパネルとリレー貼り付けのときだけ判定できます。コピー時の自動実行では満たされません";
+"automation.condition.contentLength" = "文字数";
+"automation.condition.lineCount" = "行数";
+"automation.condition.range.min" = "最小";
+"automation.condition.range.max" = "最大";
+"automation.condition.range.any" = "制限なし";
+"automation.condition.isPinned" = "ピン留め済み";
+"automation.condition.hasRichText" = "書式あり";
+"automation.condition.isSensitive" = "機密としてマーク済み";
+"automation.condition.inGroup" = "グループが";
+"automation.condition.inGroup.any" = "いずれかのグループ";
+"automation.condition.timeOfDay" = "時間帯";
+"automation.condition.weekday" = "曜日";
+"automation.condition.negated" = "満たさない";
+
+/* Privacy: sensitive retention */
+"settings.privacy.sensitiveRetention" = "機密項目の保持期間";
+"settings.privacy.sensitiveRetention.followHistory" = "履歴と同じ";
+"settings.privacy.sensitiveRetention.minutes" = "%d 分";
+"settings.privacy.sensitiveRetention.hours" = "%d 時間";
+"settings.privacy.sensitiveRetention.hint" = "最後にコピーまたは貼り付けした時点から数え、期間が過ぎると削除します。ピン留めと永久保存グループの項目は残ります。";
+"settings.privacy.sensitiveRetention.cleanConfirm" = "%d 件の機密項目を削除します";
+
+/* Storage */
+"settings.storage" = "ストレージ";
+"storage.manage.title" = "ストレージを管理";
+"storage.manage" = "管理";
+"storage.recordCount" = "%@ 件の項目";
+"storage.scanFailed" = "データを読み込めません";
+"storage.scanning" = "計算中...";
+"storage.part.originals" = "オリジナル";
+"storage.part.previews" = "サムネイル";
+"storage.part.richText" = "リッチテキスト";
+"storage.byType" = "種類別";
+"storage.itemCount" = "%@ 件";
+"storage.autoClean" = "自動クリーンアップ";
+"storage.optimize" = "最適化";
+"storage.tiff.title" = "TIFF オリジナルを PNG にロスレス変換";
+"storage.tiff.detail" = "%1$@ 枚 · %2$@";
+"storage.tiff.progress" = "変換中 %1$@ / %2$@";
+"storage.tiff.result" = "%1$@ 枚を変換、%2$@ 節約";
+"storage.tiff.kept" = "%@ 枚はロスレス変換できないため TIFF のままです";
+"storage.sourceCount" = "%@ 個のソース";
+"storage.grouping.source" = "ソース別";
+"storage.typeCount" = "%@ 種類";
+"storage.column.type" = "種類";
+"storage.typeSelectionSummary" = "%1$@ 種類を選択 · %2$@ 件 · %3$@";
+"storage.searchSources" = "ソースを検索";
+"storage.allSources" = "すべてのソース";
+"storage.sourceWithCount" = "%1$@ · %2$@";
+"storage.column.source" = "ソース";
+"storage.column.latest" = "最終コピー";
+"storage.column.count" = "件数";
+"storage.column.size" = "サイズ";
+"storage.protectedNote" = "削除されるのは PasteMemo の項目で、元のファイルには影響しません。ピン留めした項目と永久保存グループの項目は削除されません。";
+"storage.protectedExcluded" = "ピン留め・永久保存グループの %@ 件は含みません";
+"storage.deleteRecords" = "項目を削除";
+"storage.delete.scope" = "削除されるのは PasteMemo の項目と保存しているコピーだけで、元のファイルには影響しません。この操作は取り消せません。";
+"storage.selectionSummary" = "%1$@ 個のソースを選択 · %2$@ 件 · %3$@";
+"storage.delete.confirm" = "%@ 件の項目を削除しますか？";
+"storage.deleting" = "削除中...";
+"storage.empty" = "クリーンアップするものはありません";
+"storage.time.all" = "すべての期間";
+"storage.time.1month" = "1 か月より前";
+"storage.time.3months" = "3 か月より前";
+"storage.time.6months" = "6 か月より前";
+"storage.time.1year" = "1 年より前";
+"storage.time.custom" = "期間を指定...";
+"storage.type.all" = "すべての種類";
+"storage.listSeparator" = "、";
+"storage.sort.size" = "サイズの大きい順";
+"storage.sort.latest" = "新しい順";
+"storage.selectAll" = "すべて選択";
+"storage.deselectAll" = "選択を解除";
+"storage.itemSelectionSummary" = "%1$@ 件を選択 · %2$@";
+"storage.custom.title" = "期間を指定";
+"storage.custom.from" = "開始";
+"storage.custom.to" = "終了";
+
+// 拆分 / 撤销
+"action.split" = "分割";
+"split.rule.auto" = "自動";
+"split.rule.line" = "行ごと";
+"split.rule.paragraph" = "段落ごと";
+"split.rule.numbered" = "番号ごと";
+"split.rule.delimiter" = "区切り文字";
+"split.rule.regex" = "正規表現";
+"split.switchRule" = "ルールを切り替え";
+"split.stripNumbering" = "番号を除去";
+"split.delimiter.chineseComma" = "読点（、）";
+"split.delimiter.comma" = "カンマ";
+"split.delimiter.semicolon" = "セミコロン";
+"split.delimiter.pipe" = "縦線";
+"split.delimiter.tab" = "Tab";
+"split.delimiter.custom" = "カスタム";
+"split.regex.placeholder" = "正規表現";
+"split.regex.hint" = "一致した位置で分割、^ $ は行頭・行末に一致";
+"split.regex.invalid" = "正規表現が正しくありません";
+"split.single" = "1 つしかありません";
+"split.tooMany" = "%d 件を超えています";
+"split.confirm" = "%d 件に分割";
+"split.undo.toast" = "%d 件に分割しました";
+"merge.undo.toast" = "%d 件を結合しました";
+"rule.undo.toast" = "「%@」を実行しました";
+"edit.undo.toast" = "保存しました";

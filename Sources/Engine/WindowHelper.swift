@@ -49,21 +49,30 @@ private func clearLegacySettingsSidebarWidth() {
 @MainActor
 func openSettings(category: SettingsCategory) {
     AppAction.shared.openSettings?()
-    currentSettingsNavigation?.selection = category
+    currentSettingsNavigation?.select(category)
 }
 
 @MainActor
 func showSettingsWindowAppKit() {
+    // 窗口已经开着：只拿到前面。不能往下走——下面会新建一个导航模型顶掉
+    // currentSettingsNavigation，而 showController 发现窗口已在就直接返回，新模型随即
+    // 被释放，openSettings(category:) 就跳不到指定页了。
+    if let existing = WindowManager.shared.window(for: "settings"), existing.isVisible,
+       currentSettingsNavigation != nil {
+        existing.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+        return
+    }
     clearLegacySettingsSidebarWidth()
     let model = SettingsNavigationModel()
     currentSettingsNavigation = model
-    model.onSelectionChange = { category in
-        WindowManager.shared.setTitle(L10n.tr(category.titleKey), for: "settings")
+    model.onLocationChange = { title in
+        WindowManager.shared.setTitle(title, for: "settings")
     }
     let controller = SettingsSplitViewController(model: model, sidebarWidth: SETTINGS_SIDEBAR_WIDTH)
     WindowManager.shared.showController(
         id: "settings",
-        title: L10n.tr(model.selection.titleKey),
+        title: model.title,
         size: NSSize(width: 760, height: 520),
         styleMask: [.titled, .closable, .miniaturizable, .resizable],
         frameAutosaveName: "SettingsWindow",
@@ -144,13 +153,13 @@ func showAccessibilityPrompt() {
     }
 }
 
+/// 设置里的「软件更新」页。更新不再单独弹窗（弹窗会抢前台、盖住全屏游戏），
+/// 菜单「检查更新…」、状态栏「更新到 x…」、点更新通知都到这里。
+/// - Parameter check: 顺手查一次（菜单「检查更新…」、点了过期的通知）
 @MainActor
-func showUpdateWindow(updater: UpdateChecker) {
-    WindowManager.shared.show(
-        id: "update",
-        title: L10n.tr("update.available.title"),
-        size: NSSize(width: 520, height: 460)
-    ) {
-        UpdateDialogView(updater: updater)
+func showUpdatePage(check: Bool = false) {
+    openSettings(category: .about)
+    if check {
+        SparkleUpdater.shared.checkForUpdates()
     }
 }

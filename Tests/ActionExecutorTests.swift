@@ -31,7 +31,10 @@ struct ActionExecutorTests {
         return rule
     }
 
-    init() { ActionExecutor.showsToast = false }
+    init() {
+        ActionExecutor.showsToast = false
+        ClipUndoCoordinator.showsToast = false
+    }
 
     // MARK: - Output modes
 
@@ -161,7 +164,7 @@ struct ActionExecutorTests {
 
         let result = AutomationEngine.shared.process(content: "hi", contentType: .text, sourceApp: nil, context: context)
 
-        guard case .applied(let content, _, _, _) = result else {
+        guard case .applied(let content, _, _, _, _) = result else {
             Issue.record("expected .applied, got \(result)")
             return
         }

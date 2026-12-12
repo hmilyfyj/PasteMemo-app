@@ -35,7 +35,7 @@ final class CommandPalettePanel {
     private var onDismiss: (() -> Void)?
     private var occlusionObserver: NSObjectProtocol?
     /// 投影窗口比卡片大出的一圈，容纳投影的散射范围。
-    private static let shadowPad: CGFloat = 40
+    private static let shadowPad: CGFloat = DiffuseShadow.pad
     private static let cornerRadius: CGFloat = 16
 
     /// 主面板的 resignKey 监听用它判断「key 是被自家菜单拿走的」，不当成用户点了别处。
@@ -48,10 +48,47 @@ final class CommandPalettePanel {
     private(set) var anchorList: CGRect = .zero
     private var resignKeyObserver: NSObjectProtocol?
     private var motionObserver: NSObjectProtocol?
+    /// Clicks outside the card close it, as for any menu: inside the app (the quick panel's
+    /// list, …) via the local monitor, in other apps via the global one.
+    private var localClickMonitor: Any?
+    private var globalClickMonitor: Any?
+    private var closedByClickAt: Date?
 
-    func updateAnchor(row: CGRect, list: CGRect) {
+    /// The card was just closed by a mouse-down outside it. The footer's ⌘K button checks
+    /// this: its click closes the card on mouse-down, and toggling on mouse-up would open
+    /// it again straight away.
+    var wasJustClosedByClick: Bool {
+        guard let closedByClickAt else { return false }
+        return Date().timeIntervalSince(closedByClickAt) < 0.5
+    }
+
+    /// 菜单相对锚点放在哪：列表右侧（窗口形态），或贴边条里选中卡片的下方 / 上方
+    enum AnchorStyle {
+        case besideList
+        /// 贴顶的贴边条：挂在卡片下面
+        case belowRow
+        /// 贴底的贴边条：挂在卡片上面
+        case aboveRow
+    }
+    private(set) var anchorStyle: AnchorStyle = .besideList
+
+    /// 锚点是窗口内坐标时为 true（贴边条），显示时再按父窗口当前位置换算成屏幕坐标
+    private var anchorIsInWindow = false
+
+    func updateAnchor(row: CGRect, list: CGRect, style: AnchorStyle = .besideList) {
         anchorRow = row
         anchorList = list
+        anchorStyle = style
+        anchorIsInWindow = false
+    }
+
+    /// 贴边条用：锚点给窗口内坐标（AppKit，原点左下）。窗口从屏幕外滑进来，布局时换算的
+    /// 屏幕坐标会过期，所以等菜单真要显示时才换算。
+    func updateAnchor(rowInWindow: CGRect, listInWindow: CGRect, style: AnchorStyle) {
+        anchorRow = rowInWindow
+        anchorList = listInWindow
+        anchorStyle = style
+        anchorIsInWindow = true
     }
     private init() {
         motionObserver = NSWorkspace.shared.notificationCenter.addObserver(
@@ -85,8 +122,8 @@ final class CommandPalettePanel {
         parent: NSWindow,
         onDismiss: @escaping () -> Void
     ) {
-        let rowOnScreen = anchorRow
-        let listOnScreen = anchorList
+        let rowOnScreen = anchorIsInWindow ? parent.convertToScreen(anchorRow) : anchorRow
+        let listOnScreen = anchorIsInWindow ? parent.convertToScreen(anchorList) : anchorList
         self.onDismiss = onDismiss
 
         // 先量内容本身的高度，窗口必须和卡片一样高：窗口比卡片高出的那截在 key
@@ -141,6 +178,7 @@ final class CommandPalettePanel {
         panel.order(.above, relativeTo: shadowPanel.windowNumber)
         attachContent(hosting, to: panel)
         self.panel = panel
+        installClickMonitors()
 
         QuickPanelWindowController.shared.setPaletteHoldsKey(true)
         if resignKeyObserver == nil {
@@ -155,50 +193,13 @@ final class CommandPalettePanel {
         }
     }
 
-    /// 投影视图：一个只有 shadowPath 的 CALayer 让 CA 按卡片轮廓画散射，再用奇偶
-    /// 遮罩把卡片内部掏空，卡片底下是透明的、玻璃采样不到暗色。
+    /// 投影视图与投影窗口的做法见 DiffuseShadow，主面板共用。
     private static func makeShadowView(size: NSSize) -> NSView {
-        let view = NSView(frame: NSRect(origin: .zero, size: size))
-        view.wantsLayer = true
-        let cardRect = view.bounds.insetBy(dx: shadowPad, dy: shadowPad)
-        let cardPath = CGPath(roundedRect: cardRect, cornerWidth: cornerRadius, cornerHeight: cornerRadius, transform: nil)
-        let shadow = CALayer()
-        shadow.frame = view.bounds
-        shadow.shadowPath = cardPath
-        shadow.shadowColor = NSColor.black.cgColor
-        shadow.shadowOpacity = 0.30
-        shadow.shadowRadius = 22
-        shadow.shadowOffset = CGSize(width: 0, height: -8)
-        let hole = CAShapeLayer()
-        hole.frame = view.bounds
-        let maskPath = CGMutablePath()
-        maskPath.addRect(view.bounds)
-        maskPath.addPath(cardPath)
-        hole.path = maskPath
-        hole.fillRule = .evenOdd
-        shadow.mask = hole
-        view.layer?.addSublayer(shadow)
-        return view
+        DiffuseShadow.makeView(size: size, cornerRadius: cornerRadius)
     }
 
     private func makeShadowPanel() -> NSPanel {
-        let panel = NSPanel(
-            contentRect: .zero,
-            styleMask: [.borderless, .nonactivatingPanel],
-            backing: .buffered,
-            defer: false
-        )
-        panel.isFloatingPanel = true
-        panel.level = .statusBar + 1
-        panel.backgroundColor = .clear
-        panel.isOpaque = false
-        panel.hasShadow = false
-        panel.ignoresMouseEvents = true
-        panel.isMovable = false
-        panel.hidesOnDeactivate = false
-        panel.animationBehavior = .none
-        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-        return panel
+        DiffuseShadow.makePanel(level: .statusBar + 1)
     }
 
     /// 玻璃内容等窗口真正被窗口服务器合成之后再挂上去：新建的窗口在 `orderFront`
@@ -279,7 +280,34 @@ final class CommandPalettePanel {
         }
     }
 
+    private func installClickMonitors() {
+        guard localClickMonitor == nil else { return }
+        localClickMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] event in
+            guard let self, let panel = self.panel, event.window !== panel else { return event }
+            self.closeForClickOutside()
+            // The click still does what it was for (selects the row it landed on, …)
+            return event
+        }
+        globalClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
+            Task { @MainActor [weak self] in self?.closeForClickOutside() }
+        }
+    }
+
+    private func removeClickMonitors() {
+        if let localClickMonitor { NSEvent.removeMonitor(localClickMonitor) }
+        if let globalClickMonitor { NSEvent.removeMonitor(globalClickMonitor) }
+        localClickMonitor = nil
+        globalClickMonitor = nil
+    }
+
+    private func closeForClickOutside() {
+        guard isVisible, let onDismiss else { return }
+        closedByClickAt = Date()
+        onDismiss()
+    }
+
     func hide() {
+        removeClickMonitors()
         if let resignKeyObserver {
             NotificationCenter.default.removeObserver(resignKeyObserver)
             self.resignKeyObserver = nil
@@ -331,6 +359,9 @@ final class CommandPalettePanel {
     /// 定位规则：左边缘贴列表右边缘（绝不压住条目），顶部对齐选中行；
     /// 垂直方向优先留在主面板内部、底栏之上，装不下时才放到整块屏幕里去。
     private func frameFor(size: NSSize, rowOnScreen: CGRect, listOnScreen: CGRect, parentFrame: CGRect) -> NSRect {
+        if anchorStyle != .besideList {
+            return frameNextToCard(size: size, card: rowOnScreen)
+        }
         let gap: CGFloat = 8
         let screen = NSScreen.screens.first { $0.frame.intersects(rowOnScreen) }
             ?? NSScreen.main
@@ -366,6 +397,26 @@ final class CommandPalettePanel {
             if y < visible.minY + gap { y = visible.minY + gap }
         }
 
+        return NSRect(x: x, y: y, width: size.width, height: size.height)
+    }
+}
+
+extension CommandPalettePanel {
+    /// 贴边条：菜单左边对齐选中卡片，贴顶时挂在卡片下面、贴底时挂在上面，朝屏幕中间展开。
+    /// 卡片靠近屏幕右边时往左挪，整个菜单留在屏幕里。
+    fileprivate func frameNextToCard(size: NSSize, card: CGRect) -> NSRect {
+        let gap: CGFloat = 8
+        let screen = NSScreen.screens.first { $0.frame.intersects(card) } ?? NSScreen.main
+        let visible = screen?.visibleFrame ?? card
+        let x = min(max(card.minX, visible.minX + gap), visible.maxX - size.width - gap)
+        var y: CGFloat
+        if anchorStyle == .aboveRow {
+            y = card.maxY + gap
+            if y + size.height > visible.maxY - gap { y = visible.maxY - gap - size.height }
+        } else {
+            y = card.minY - gap - size.height
+            if y < visible.minY + gap { y = visible.minY + gap }
+        }
         return NSRect(x: x, y: y, width: size.width, height: size.height)
     }
 }

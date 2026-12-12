@@ -32,9 +32,15 @@ enum CommandAction: Hashable {
     case showInFinder
     case copy
     case addToRelay
-    case splitAndRelay
+    /// Opens the split page (quick panel) / split window (main window) — see `ClipSplit`.
+    case split
     case pin(isPinned: Bool)
     case toggleSensitive(isSensitive: Bool)
+    /// 改写条目文字（只有快捷面板会放出这一行，见 `CommandPaletteContent.canEdit`）。
+    /// `E` 和面板里的 ⌘E 对上——卡片匹配字母不看修饰键，菜单开着时按 ⌘E 也落到这一行。
+    case edit
+    /// Multi-select only: replace the selection with one clip — see `ClipMerge`.
+    case merge
     case delete
     /// Trigger a manual-trigger automation rule. Carries the rule's ID so the
     /// host can refetch and execute without keeping a SwiftData reference in
@@ -55,9 +61,11 @@ enum CommandAction: Hashable {
         case .showInFinder: "folder"
         case .copy: "doc.on.doc"
         case .addToRelay: "arrow.right.arrow.left"
-        case .splitAndRelay: "scissors"
+        case .split: "scissors"
         case .pin(let pinned): pinned ? "pin.slash" : "pin"
         case .toggleSensitive(let sensitive): sensitive ? "lock.open" : "lock.shield"
+        case .edit: "pencil"
+        case .merge: "arrow.triangle.merge"
         case .delete: "trash"
         case .runRule: "sparkles"
         }
@@ -79,9 +87,11 @@ enum CommandAction: Hashable {
         case .showInFinder: L10n.tr("cmd.showInFinder")
         case .copy: L10n.tr("cmd.copy")
         case .addToRelay: L10n.tr("relay.addToQueue")
-        case .splitAndRelay: L10n.tr("relay.splitAndRelay")
+        case .split: L10n.tr("action.split")
         case .pin(let pinned): pinned ? L10n.tr("action.unpin") : L10n.tr("action.pin")
         case .toggleSensitive(let sensitive): sensitive ? L10n.tr("sensitive.unmarkSensitive") : L10n.tr("sensitive.markSensitive")
+        case .edit: L10n.tr("action.edit")
+        case .merge: L10n.tr("action.merge")
         case .delete: L10n.tr("cmd.delete")
         case .runRule(_, let displayName): displayName
         }
@@ -101,9 +111,11 @@ enum CommandAction: Hashable {
         case .showInFinder: "O"
         case .copy: "C"
         case .addToRelay: "R"
-        case .splitAndRelay: "S"
+        case .split: "S"
         case .pin: "T"
-        case .toggleSensitive: "E"
+        case .toggleSensitive: "H" // hide；`E` 让给了编辑
+        case .edit: "E"
+        case .merge: "M"
         case .delete: "D"
         case .runRule: nil
         }
@@ -123,9 +135,11 @@ enum CommandAction: Hashable {
         case .showInFinder: 31 // O
         case .copy: 8        // C
         case .addToRelay: 15 // R
-        case .splitAndRelay: 1 // S
+        case .split: 1 // S
         case .pin: 17        // T
-        case .toggleSensitive: 14 // E
+        case .toggleSensitive: 4  // H
+        case .edit: 14       // E
+        case .merge: 46      // M
         case .delete: 2      // D
         case .runRule: nil
         }
@@ -146,8 +160,8 @@ enum CommandAction: Hashable {
         case .paste, .pasteAndDestroy, .cmdEnter, .copyColorFormat: 0
         case .openLink, .pasteEntityCode,
              .retryOCR, .pasteOCR, .openInPreview, .showInFinder: 1
-        case .copy, .addToRelay, .splitAndRelay: 2
-        case .pin, .toggleSensitive, .delete: 3
+        case .copy, .addToRelay: 2
+        case .edit, .split, .pin, .toggleSensitive, .merge, .delete: 3
         case .runRule: 4
         }
     }
@@ -203,12 +217,19 @@ private struct PaletteGlassBackground: ViewModifier {
 struct CommandPaletteContent: View {
     let item: ClipItem?
     let isMultiSelected: Bool
+    /// The selected clips when several are. Non-empty switches the palette to the actions
+    /// that act on all of them (`multiSelectionActions`); the main window doesn't pass it.
+    var selection: [ClipItem] = []
     /// Manual-trigger rules shown inline in the palette. Capped to 5 at the
     /// call site so a big rule list doesn't drown out built-in actions.
     var manualRules: [AutomationRule] = []
     /// Group names flagged `preservesItems` at the moment the palette opened.
     /// Used to suppress `pasteAndDestroy` for items whose group forbids deletion.
     var preservedGroupNames: Set<String> = []
+    /// 放出「编辑」一行。只有快捷面板传 true——主窗口详情区自带编辑按钮。
+    var canEdit: Bool = false
+    /// 放出「拆分」一行。快捷面板置顶时传 false：面板拿不到键盘，拆分页没法操作。
+    var canSplit: Bool = true
     let onAction: (CommandAction) -> Void
     let onDismiss: () -> Void
     /// true：不自带宽度和背景，交给外部容器（快捷面板右下角的玻璃浮层）。
@@ -217,6 +238,13 @@ struct CommandPaletteContent: View {
     var embedded: Bool = false
 
     @State private var selectedIndex = 0
+    /// The latest selection change came from the mouse: the list must not scroll under it
+    /// (it used to centre the hovered row, which slid another row under the pointer, which
+    /// took the selection, which scrolled again — rows mid-list were nearly unclickable).
+    @State private var selectionFromHover = false
+    /// Where the pointer was when the keyboard last moved the selection. A row that scrolls
+    /// under a still pointer reports a hover too; only a pointer that moved means "this one".
+    @State private var pointerAtKeyboardMove: CGPoint?
     @State private var keyMonitor: Any?
     @State private var flagsMonitor: Any?
     @State private var isOptionPressed = false
@@ -248,7 +276,29 @@ struct CommandPaletteContent: View {
         return TextEntityExtractor.openableLink(for: item)
     }
 
+    /// Only what acts on every selected clip; anything about one clip (open link, OCR,
+    /// preview, split…) is left out. Rules come in pre-filtered from the call site.
+    private var multiSelectionActions: [CommandAction] {
+        var list: [CommandAction] = [
+            .paste,
+            .cmdEnter(label: L10n.tr("cmd.pasteAsPlainText"), hasKey: true),
+            .copy,
+            .addToRelay,
+            .pin(isPinned: selection.contains(where: \.isPinned)),
+            .toggleSensitive(isSensitive: selection.contains(where: \.isSensitive)),
+        ]
+        if ClipMerge.canMerge(selection) {
+            list.append(.merge)
+        }
+        list.append(.delete)
+        for rule in manualRules {
+            list.append(.runRule(ruleID: rule.ruleID, displayName: rule.isBuiltIn ? L10n.tr(rule.name) : rule.name))
+        }
+        return list
+    }
+
     private var actions: [CommandAction] {
+        if selection.count > 1 { return multiSelectionActions }
         var list: [CommandAction] = [.paste]
         if canPasteAndDestroy {
             list.append(.pasteAndDestroy)
@@ -305,11 +355,14 @@ struct CommandPaletteContent: View {
         }
         list.append(.copy)
         list.append(.addToRelay)
-        if !isMultiSelected, let item, !item.content.isEmpty {
-            list.append(.splitAndRelay)
-        }
         let isPinned = isMultiSelected ? false : (item?.isPinned ?? false)
         let isSensitive = isMultiSelected ? false : (item?.isSensitive ?? false)
+        if canEdit, !isMultiSelected, item?.isEditableText == true {
+            list.append(.edit)
+        }
+        if canSplit, !isMultiSelected, let item, ClipSplit.canSplit(item) {
+            list.append(.split)
+        }
         list.append(.pin(isPinned: isPinned))
         list.append(.toggleSensitive(isSensitive: isSensitive))
         list.append(.delete)
@@ -357,8 +410,13 @@ struct CommandPaletteContent: View {
                     rowsStack.padding(8)
                 }
                 .onChange(of: selectedIndex) { _, newValue in
+                    if selectionFromHover {
+                        selectionFromHover = false
+                        return
+                    }
+                    // Keep repeated keyboard navigation immediate while bringing the row into view.
                     withAnimation(nil) {
-                        proxy.scrollTo(newValue, anchor: .center)
+                        proxy.scrollTo(newValue)
                     }
                 }
             }
@@ -390,7 +448,7 @@ struct CommandPaletteContent: View {
                 }
                 commandRow(action: action, isSelected: selectedIndex == index, index: index)
                     .onTapGesture { execute(action) }
-                    .onHover { if $0 { selectedIndex = index } }
+                    .onHover { if $0 { hoverSelect(index) } }
                     // scrollTo 的锚点
                     .id(index)
             }
@@ -489,6 +547,22 @@ struct CommandPaletteContent: View {
         onDismiss()
     }
 
+    private func hoverSelect(_ index: Int) {
+        let pointer = NSEvent.mouseLocation
+        if let still = pointerAtKeyboardMove, still == pointer { return }
+        pointerAtKeyboardMove = nil
+        guard selectedIndex != index else { return }
+        selectionFromHover = true
+        selectedIndex = index
+    }
+
+    /// ↑↓ / ⌃P ⌃N, wrapping at both ends.
+    private func moveSelection(by delta: Int) {
+        guard !actions.isEmpty else { return }
+        pointerAtKeyboardMove = NSEvent.mouseLocation
+        selectedIndex = (selectedIndex + delta + actions.count) % actions.count
+    }
+
     private func installKeyMonitor() {
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
             let code = Int(event.keyCode)
@@ -498,18 +572,18 @@ struct CommandPaletteContent: View {
             case 40 where event.modifierFlags.contains(.command): dismiss(); return nil // Cmd+K
             case 13 where event.modifierFlags.contains(.command): dismiss(); return nil // Cmd+W
             case 126: // Up
-                selectedIndex = selectedIndex > 0 ? selectedIndex - 1 : actions.count - 1; return nil
+                moveSelection(by: -1); return nil
             case 125: // Down
-                selectedIndex = selectedIndex < actions.count - 1 ? selectedIndex + 1 : 0; return nil
+                moveSelection(by: 1); return nil
             case 35: // P
                 if hasControl {
-                    selectedIndex = selectedIndex > 0 ? selectedIndex - 1 : actions.count - 1
+                    moveSelection(by: -1)
                     return nil
                 }
                 return event
             case 45: // N
                 if hasControl {
-                    selectedIndex = selectedIndex < actions.count - 1 ? selectedIndex + 1 : 0
+                    moveSelection(by: 1)
                     return nil
                 }
                 return event
