@@ -22,7 +22,7 @@ struct ClipRow: View {
     @ObservedObject private var languageManager = LanguageManager.shared
 
     var body: some View {
-        if item.isDeleted {
+        if item.isGone {
             EmptyView()
         } else {
             HStack(spacing: 10) {
@@ -137,7 +137,7 @@ struct ClipRow: View {
     /// 一律在 `.task` 里算好存进 `metricsText`，body 只负责读。
     private func loadMetrics() async {
         // compact 单行列表刻意保持干净；敏感条目连内容长度都不该泄露。
-        guard !compact, !item.isDeleted, !item.isSensitive else {
+        guard !compact, !item.isGone, !item.isSensitive else {
             metricsText = nil
             return
         }
@@ -204,7 +204,7 @@ struct ClipRow: View {
 
     @ViewBuilder
     private var thumbnail: some View {
-        if item.isDeleted {
+        if item.isGone {
             EmptyView()
         } else if item.isSensitive {
             sensitiveThumbnail
@@ -500,17 +500,7 @@ struct ClipRow: View {
     }
 
     private func partialMask(_ text: String) -> String {
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        let firstLine = trimmed.components(separatedBy: .newlines).first ?? trimmed
-        let count = firstLine.count
-        switch count {
-        case 0...4:
-            return String(repeating: "•", count: max(count, 1))
-        case 5...6:
-            return String(firstLine.prefix(1)) + String(repeating: "•", count: count - 2) + String(firstLine.suffix(1))
-        default:
-            return String(firstLine.prefix(2)) + "••••" + String(firstLine.suffix(2))
-        }
+        SensitiveTextMask.partial(text)
     }
 
     private var sensitiveThumbnail: some View {
@@ -582,4 +572,21 @@ struct ClipRow: View {
             .background(Color.accentColor, in: Capsule())
     }
 
+}
+
+/// 敏感条目的打码：只露出首行的头尾一两个字。列表行和贴边条卡片共用。
+enum SensitiveTextMask {
+    static func partial(_ text: String) -> String {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let firstLine = trimmed.components(separatedBy: .newlines).first ?? trimmed
+        let count = firstLine.count
+        switch count {
+        case 0...4:
+            return String(repeating: "•", count: max(count, 1))
+        case 5...6:
+            return String(firstLine.prefix(1)) + String(repeating: "•", count: count - 2) + String(firstLine.suffix(1))
+        default:
+            return String(firstLine.prefix(2)) + "••••" + String(firstLine.suffix(2))
+        }
+    }
 }

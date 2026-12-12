@@ -202,32 +202,184 @@ struct PasteMemoTests {
         #expect(existing.sourceApp == "New App")
     }
 
-    @Test("Different rich text payloads are not treated as duplicates")
-    @MainActor func differentRichTextPayloadsRemainDistinct() throws {
+    @Test("Same text with different formatting merges; the latest formatting and snapshot win")
+    @MainActor func differentRichTextPayloadsMerge() throws {
         let container = try ModelContainer(
             for: ClipItem.self, SmartGroup.self, AutomationRule.self,
             configurations: ModelConfiguration(isStoredInMemoryOnly: true)
         )
         let context = container.mainContext
 
+        // WPS / 金山文档 stamps every copy with a fresh clipboard ID.
         let existing = ClipItem(
             content: "hello",
             contentType: .text,
-            richTextData: Data("<b>hello</b>".utf8),
+            richTextData: Data("<div ksdocclipboard='{aaaa}'>hello</div>".utf8),
             richTextType: "html"
         )
+        existing.pasteboardSnapshot = Data("old snapshot".utf8)
         context.insert(existing)
         try context.save()
 
+        let newRich = Data("<div ksdocclipboard='{bbbb}'>hello</div>".utf8)
         let incoming = ClipItem(
             content: "hello",
             contentType: .text,
-            richTextData: Data("<i>hello</i>".utf8),
+            richTextData: newRich,
             richTextType: "html"
         )
+        incoming.pasteboardSnapshot = Data("new snapshot".utf8)
 
         let matched = ClipboardManager.shared.findExistingDuplicate(for: incoming, in: context)
-        #expect(matched == nil)
+        #expect(matched?.persistentModelID == existing.persistentModelID)
+        ClipboardManager.shared.reuseExistingDuplicate(existing, with: incoming, in: context)
+        #expect(existing.richTextData == newRich)
+        #expect(existing.pasteboardSnapshot == Data("new snapshot".utf8))
+    }
+
+    @Test("A file-backed image re-copied after the file changed is the same clip, with a fresh thumbnail")
+    @MainActor func fileImageMatchesByPath() throws {
+        let container = try ModelContainer(
+            for: ClipItem.self, SmartGroup.self, AutomationRule.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+        let context = container.mainContext
+        let path = "/Users/me/Pictures/截图/CleanShot-2026-09-02-11_20_20@2x.png"
+        let existing = ClipItem(content: path, contentType: .image, imageData: Data([1, 1, 1]))
+        context.insert(existing)
+        try context.save()
+
+        let incoming = ClipItem(content: path, contentType: .image, imageData: Data([2, 2, 2]))
+        let matched = ClipboardManager.shared.findExistingDuplicate(for: incoming, in: context)
+        #expect(matched?.persistentModelID == existing.persistentModelID)
+        ClipboardManager.shared.reuseExistingDuplicate(existing, with: incoming, in: context)
+        #expect(existing.imageData == Data([2, 2, 2]))
+    }
+
+    @Test("Pasteboard images still compare pictures")
+    @MainActor func pasteboardImagesCompareThumbnails() throws {
+        let container = try ModelContainer(
+            for: ClipItem.self, SmartGroup.self, AutomationRule.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+        let context = container.mainContext
+        context.insert(ClipItem(content: "[Image]", contentType: .image, imageData: Data([1, 1, 1])))
+        try context.save()
+
+        let different = ClipItem(content: "[Image]", contentType: .image, imageData: Data([2, 2, 2]))
+        #expect(ClipboardManager.shared.findExistingDuplicate(for: different, in: context) == nil)
+        let same = ClipItem(content: "[Image]", contentType: .image, imageData: Data([1, 1, 1]))
+        #expect(ClipboardManager.shared.findExistingDuplicate(for: same, in: context) != nil)
+    }
+
+    @Test("Pasteboard image duplicate check fills missing fingerprints, and a fingerprint alone never merges")
+    @MainActor func pasteboardImageFingerprints() throws {
+        let container = try ModelContainer(
+            for: ClipItem.self, SmartGroup.self, AutomationRule.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+        let context = container.mainContext
+        let first = ClipItem(content: "[Image]", contentType: .image, imageData: Data([1, 1, 1]))
+        let second = ClipItem(content: "[Image]", contentType: .image, imageData: Data([2, 2, 2]))
+        context.insert(first)
+        context.insert(second)
+        try context.save()
+        #expect(first.imageFingerprint == nil)
+
+        // Clips from before the field are compared by bytes once and get their fingerprints.
+        let again = ClipItem(content: "[Image]", contentType: .image, imageData: Data([2, 2, 2]))
+        let matched = ClipboardManager.shared.findExistingDuplicate(for: again, in: context)
+        #expect(matched?.persistentModelID == second.persistentModelID)
+        #expect(first.imageFingerprint == ClipItem.imageFingerprint(of: Data([1, 1, 1])))
+        #expect(second.imageFingerprint == ClipItem.imageFingerprint(of: Data([2, 2, 2])))
+        #expect(again.imageFingerprint == second.imageFingerprint)
+
+        // Same fingerprint, different bytes (a stale fingerprint): not the same picture.
+        first.imageFingerprint = ClipItem.imageFingerprint(of: Data([3, 3, 3]))
+        let third = ClipItem(content: "[Image]", contentType: .image, imageData: Data([3, 3, 3]))
+        #expect(ClipboardManager.shared.findExistingDuplicate(for: third, in: context) == nil)
+    }
+
+    @Test("Originals sweep reads referenced paths from the store plus unsaved clips, and nil when unreadable")
+    @MainActor func referencedOriginalImagePaths() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pm-sweep-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let container = try ModelContainer(
+            for: ClipItem.self, SmartGroup.self, AutomationRule.self,
+            configurations: ModelConfiguration(url: dir.appendingPathComponent("sweep.store"))
+        )
+        let context = container.mainContext
+        context.insert(ClipItem(content: "[Image]", contentType: .image, imageData: Data([1]),
+                                originalImageFilePath: "/originals/saved.png"))
+        context.insert(ClipItem(content: "plain text"))
+        try context.save()
+        context.insert(ClipItem(content: "[Image]", contentType: .image, imageData: Data([2]),
+                                originalImageFilePath: "/originals/unsaved.png"))
+        #expect(ClipboardManager.referencedOriginalImagePaths(in: context)
+                == ["/originals/saved.png", "/originals/unsaved.png"])
+
+        // Unreadable store: nothing may be treated as unreferenced.
+        let memory = try ModelContainer(
+            for: ClipItem.self, SmartGroup.self, AutomationRule.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+        #expect(ClipboardManager.referencedOriginalImagePaths(in: memory.mainContext) == nil)
+    }
+
+    @Test("queryStringsIfSucceeded tells a failed query from an empty result")
+    func queryStringsIfSucceeded() throws {
+        let path = FileManager.default.temporaryDirectory.appendingPathComponent("pm-q-\(UUID().uuidString).db").path
+        defer { try? FileManager.default.removeItem(atPath: path) }
+        let db = try #require(SQLiteConnection(path: path, create: true))
+        defer { db.close() }
+        db.execute("CREATE TABLE t (v TEXT)")
+        #expect(db.queryStringsIfSucceeded("SELECT v FROM t") == [])
+        db.execute("INSERT INTO t VALUES ('a')")
+        #expect(db.queryStringsIfSucceeded("SELECT v FROM t") == ["a"])
+        #expect(db.queryStringsIfSucceeded("SELECT v FROM missing_table") == nil)
+    }
+
+    @Test("Import merges a clip copied again later instead of adding a second row")
+    @MainActor func importMergesSameContent() throws {
+        let destContainer = try ModelContainer(
+            for: ClipItem.self, SmartGroup.self, AutomationRule.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+        let dest = destContainer.mainContext
+        let existing = ClipItem(content: "13731515882", contentType: .phone,
+                                createdAt: Date(timeIntervalSince1970: 100), lastUsedAt: Date(timeIntervalSince1970: 100))
+        dest.insert(existing)
+        dest.insert(ClipItem(content: "[Image]", contentType: .image, imageData: Data([1])))
+        try dest.save()
+
+        let sourceContainer = try ModelContainer(
+            for: ClipItem.self, SmartGroup.self, AutomationRule.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+        let source = sourceContainer.mainContext
+        let later = ClipItem(content: "13731515882", contentType: .phone, isPinned: true,
+                             createdAt: Date(timeIntervalSince1970: 500), lastUsedAt: Date(timeIntervalSince1970: 900))
+        later.groupName = "联系人"
+        source.insert(later)
+        // Same number twice inside the file, too.
+        source.insert(ClipItem(content: "13731515882", contentType: .phone,
+                               createdAt: Date(timeIntervalSince1970: 600), lastUsedAt: Date(timeIntervalSince1970: 600)))
+        source.insert(ClipItem(content: "[Image]", contentType: .image, imageData: Data([2])))
+        try source.save()
+
+        let payload = DataPorter.buildExportPayload(try source.fetch(FetchDescriptor<ClipItem>()))
+        let result = try DataPorter.importItems(from: try DataPorter.encodeAndCompress(payload), into: dest)
+
+        #expect(result.imported == 1 && result.skipped == 2)
+        let phones = try dest.fetch(FetchDescriptor<ClipItem>(predicate: #Predicate { $0.content == "13731515882" }))
+        #expect(phones.count == 1)
+        #expect(phones.first?.lastUsedAt == Date(timeIntervalSince1970: 900))
+        #expect(phones.first?.isPinned == true)
+        #expect(phones.first?.groupName == "联系人")
+        #expect(phones.first?.createdAt == Date(timeIntervalSince1970: 100))
+        // A different picture is a different clip.
+        #expect(try dest.fetchCount(FetchDescriptor<ClipItem>(predicate: #Predicate { $0.content == "[Image]" })) == 2)
     }
 
     @Test("Retry OCR stays available with the global OCR toggle off")
@@ -722,57 +874,6 @@ struct PasteMemoTests {
     }
 }
 
-@Suite("RelaySplitter Tests")
-struct RelaySplitterTests {
-    @Test("Split by newline")
-    func splitNewline() {
-        let result = RelaySplitter.split("A\nB\nC", by: .newline)
-        #expect(result == ["A", "B", "C"])
-    }
-
-    @Test("Split by comma")
-    func splitComma() {
-        let result = RelaySplitter.split("张三,李四,王五", by: .comma)
-        #expect(result == ["张三", "李四", "王五"])
-    }
-
-    @Test("Split by Chinese comma")
-    func splitChineseComma() {
-        let result = RelaySplitter.split("张三、李四、王五", by: .chineseComma)
-        #expect(result == ["张三", "李四", "王五"])
-    }
-
-    @Test("Split by custom delimiter")
-    func splitCustom() {
-        let result = RelaySplitter.split("A|B|C", by: .custom("|"))
-        #expect(result == ["A", "B", "C"])
-    }
-
-    @Test("Filter empty strings from consecutive delimiters")
-    func filterEmpty() {
-        let result = RelaySplitter.split("A,,B,,C", by: .comma)
-        #expect(result == ["A", "B", "C"])
-    }
-
-    @Test("Trim whitespace from results")
-    func trimWhitespace() {
-        let result = RelaySplitter.split("A , B , C", by: .comma)
-        #expect(result == ["A", "B", "C"])
-    }
-
-    @Test("Return nil when delimiter not found")
-    func noDelimiter() {
-        let result = RelaySplitter.split("Hello World", by: .comma)
-        #expect(result == nil)
-    }
-
-    @Test("Return nil for single result")
-    func singleResult() {
-        let result = RelaySplitter.split("Hello,", by: .comma)
-        #expect(result == nil)
-    }
-}
-
 @Suite("RelayManager Tests")
 struct RelayManagerTests {
     @Test("Enqueue items")
@@ -853,14 +954,17 @@ struct RelayManagerTests {
         #expect(manager.items[0].content == "C")
     }
 
-    @Test("Split replaces item with multiple")
+    @Test("Split replaces the item with its pieces, found by id")
     @MainActor func splitItem() {
         let manager = makeManager()
-        manager.enqueue(texts: ["张三,李四,王五"])
-        let success = manager.splitItem(at: 0, by: .comma)
-        #expect(success)
-        #expect(manager.items.count == 3)
-        #expect(manager.items[0].content == "张三")
+        manager.enqueue(texts: ["first", "张三,李四,王五"])
+        let id = manager.items[1].id
+        #expect(manager.splitItem(id: id, into: ["张三", "李四", "王五"]))
+        #expect(manager.items.map(\.content) == ["first", "张三", "李四", "王五"])
+        // Gone from the queue (or one piece only): nothing happens.
+        #expect(!manager.splitItem(id: id, into: ["a", "b"]))
+        #expect(!manager.splitItem(id: manager.items[0].id, into: ["only"]))
+        #expect(manager.items.count == 4)
     }
 
     @Test("Progress string")

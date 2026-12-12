@@ -16,23 +16,29 @@ private let DEFAULT_WIDTH: CGFloat = 750
 private let DEFAULT_HEIGHT: CGFloat = 510
 private let MIN_WIDTH: CGFloat = 360
 private let MIN_HEIGHT: CGFloat = 420
-private let PANEL_CORNER_RADIUS: CGFloat = 16
+let PANEL_CORNER_RADIUS: CGFloat = 16
 
-/// Liquid Glass 面板那层亮度锁定底色的不透明度。这层铺在玻璃**下方**、被玻璃一起
-/// 采样折射，所以它只决定玻璃看到的「背景」有多亮，不会盖住玻璃自己的边缘折射与
-/// 高光。取值偏高是刻意的：面板本体要像 Raycast 那样安静，浮在它上面的三块玻璃
-/// （标签栏、底栏胶囊、⌘K 卡片）才是层次的来源；0.25 时面板整块吸环境色，彩色
-/// 背景前很「玻璃」但很吵，浮起元素反而分不出来。
-private let GLASS_CONTRAST_ALPHA: CGFloat = 0.7
+/// 面板染色层的不透明度：盖在 behindWindow 模糊之上，决定背后内容透进来多少。
+/// 取值参照 Raycast：黑底前面板本体跟背景几乎同色，彩色背景前能看到一点光晕。
+/// 浅色偏高，浅色内容前面板要安静，浮在上面的三块玻璃才是层次的来源。
+/// 深色实测（蓝色壁纸前，hudWindow 材质本身在深色下已偏实）：0.82 等于实心、
+/// 0.70 只剩一丝、0.60 能看到背后光晕而面板仍是深的、0.50 就太透。
+private let PANEL_LIGHT_TINT_ALPHA: CGFloat = 0.70
+private let PANEL_DARK_TINT_ALPHA: CGFloat = 0.60
 
-/// 把对比层底色朝黑压一档，两种外观都要压、系数不同。注意光降 GLASS_CONTRAST_ALPHA
-/// 治不了发白——那只是让背后内容透得更多，背后是白的结果还是白。
-///
+/// 染色层底色 = windowBackgroundColor 朝黑压一档，两种外观都要压、系数不同。
 /// 浅色：windowBackgroundColor 本身接近白，面板叠在浅色内容前会整个发白。
 /// 深色：windowBackgroundColor 停在中灰（约 #323232），浮起元素（tab 滑块、底栏
-/// 胶囊）跟它拉不开明度差，整片糊在一起；压到接近 #262626 后层次才出来。
-private let GLASS_LIGHT_DARKEN: CGFloat = 0.10
-private let GLASS_DARK_DARKEN: CGFloat = 0.25
+/// 胶囊）跟它拉不开明度差；0.4 压到 #1e1e1e，叠在黑底模糊上落到 Raycast 那种
+/// #1c1c1e 的沉黑。
+private let PANEL_LIGHT_DARKEN: CGFloat = 0.05
+private let PANEL_DARK_DARKEN: CGFloat = 0.40
+
+/// 面板四周 1px 细线。投影是自己画的散射（见 DiffuseShadow），没有系统投影那圈接触线，
+/// 轮廓要自己勾：深色白线、浅色黑线，都压得很淡。
+private let PANEL_DARK_BORDER_ALPHA: CGFloat = 0.12
+private let PANEL_LIGHT_BORDER_ALPHA: CGFloat = 0.25
+
 
 /// Below this width the preview pane is hidden and the list fills the full width.
 let QUICK_PANEL_PREVIEW_BREAKPOINT: CGFloat = 620
@@ -44,11 +50,16 @@ let QUICK_PANEL_PREVIEW_BREAKPOINT: CGFloat = 620
 final class QuickPanelLayoutState: ObservableObject {
     @Published var width: CGFloat
     @Published var height: CGFloat
+    /// 这次显示用的形态；show() 时按设置写入，关闭期间改设置下次显示才生效
+    @Published var presentation: QuickPanelPresentation = .window
+    /// 贴边条贴在哪条边，决定预览朝哪个方向展开
+    @Published var shelfDock: ShelfPlacement.Dock = .bottom
     init(width: CGFloat, height: CGFloat) {
         self.width = width
         self.height = height
     }
     var shouldShowPreview: Bool { width >= QUICK_PANEL_PREVIEW_BREAKPOINT }
+    var isShelf: Bool { presentation == .shelf }
 }
 private let TOP_INSET_RATIO: CGFloat = 0.15
 private let SIZE_KEY = "quickPanelSize"
@@ -64,6 +75,14 @@ private class KeyablePanel: NSPanel {
     override var canBecomeKey: Bool { !refuseKey }
     override var canBecomeMain: Bool { !refuseKey }
 
+    /// 贴边条入场时窗口从屏幕外滑进来。有标题栏的窗口默认会被系统拉回屏幕内（顶边
+    /// 不能越过菜单栏），从顶部滑入时会被卡在菜单栏下沿，所以贴边条形态下放开。
+    var allowsOffscreenFrame = false
+
+    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect {
+        allowsOffscreenFrame ? frameRect : super.constrainFrameRect(frameRect, to: screen)
+    }
+
     // borderless + titled 混合 styleMask 下系统不强制 minSize，手动 clamp
     override func setFrame(_ frameRect: NSRect, display flag: Bool) {
         var clamped = frameRect
@@ -73,21 +92,38 @@ private class KeyablePanel: NSPanel {
     }
 }
 
-/// Liquid Glass 面板的亮度锁定层：铺在 NSGlassEffectView **之下**，作为玻璃采样的
-/// 背景的一部分，把玻璃看到的底色拉向 windowBackgroundColor，使其跟随外观而非背后
-/// 内容。放在玻璃下面而不是上面，玻璃的边缘折射、高光和环境取色才不会被它盖掉。
+/// 面板染色层：铺在 behindWindow 模糊之上、内容之下，把面板底色拉向
+/// windowBackgroundColor，使其跟随外观而非背后内容。
 /// 走 updateLayer 而不是一次性写 layer.backgroundColor —— CGColor 是解析过的静态
 /// 颜色，不会自己跟随深浅色切换，直接设一次会把面板永久留在切换前的底色上。
-private class GlassContrastView: NSView {
+class PanelTintView: NSView {
     override var wantsUpdateLayer: Bool { true }
 
     override func updateLayer() {
         effectiveAppearance.performAsCurrentDrawingAppearance {
             let isDark = effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
             let base = NSColor.windowBackgroundColor
-            let darken = isDark ? GLASS_DARK_DARKEN : GLASS_LIGHT_DARKEN
+            let darken = isDark ? PANEL_DARK_DARKEN : PANEL_LIGHT_DARKEN
+            let alpha = isDark ? PANEL_DARK_TINT_ALPHA : PANEL_LIGHT_TINT_ALPHA
             let tuned = base.blended(withFraction: darken, of: .black) ?? base
-            layer?.backgroundColor = tuned.withAlphaComponent(GLASS_CONTRAST_ALPHA).cgColor
+            layer?.backgroundColor = tuned.withAlphaComponent(alpha).cgColor
+        }
+    }
+}
+
+/// 面板容器：负责圆角裁切和四周的 1px 细线。细线挂在容器自己的 layer 上，CALayer 的
+/// border 画在所有 sublayer 之上，所以它压在模糊、染色和内容的外沿。同样走
+/// updateLayer 跟随深浅色，理由见 PanelTintView。
+class PanelHostView: NSView {
+    override var wantsUpdateLayer: Bool { true }
+
+    override func updateLayer() {
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            let isDark = effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+            let border: NSColor = isDark
+                ? .white.withAlphaComponent(PANEL_DARK_BORDER_ALPHA)
+                : .black.withAlphaComponent(PANEL_LIGHT_BORDER_ALPHA)
+            layer?.borderColor = border.cgColor
         }
     }
 }
@@ -105,7 +141,9 @@ private class DragOnlyView: NSView {
 final class QuickPanelWindowController {
     static let shared = QuickPanelWindowController()
 
-    private var panel: NSPanel?
+    private(set) var panel: NSPanel?
+    /// 只画投影的透明子窗口，垫在面板下面，随面板移动；尺寸变了要 syncShadow 重画。
+    private var shadowPanel: NSPanel?
     /// ⌘K 菜单浮窗要挂成它的子窗口（跟随移动），所以需要对外暴露。
     var panelWindow: NSWindow? { panel }
     private var layoutState: QuickPanelLayoutState?
@@ -142,7 +180,44 @@ final class QuickPanelWindowController {
             }
         }
     }
+    /// Losing key / the app going inactive / a click elsewhere don't close the panel while
+    /// set — see `runModalAbovePanel`.
     var suppressDismiss = false
+
+    /// Run a modal window opened from the panel (「新建分组」) with the panel kept open
+    /// behind it: the window taking the keyboard would otherwise close the panel as a
+    /// click elsewhere does. The keyboard goes back to the panel afterwards.
+    ///
+    /// The modal can't be raised above the panel: `runModal` puts it at `.modalPanel` (8)
+    /// when the session starts, and the app's activation — which lands a moment later —
+    /// puts it back there again (both measured), under the panel's `.statusBar` (25).
+    /// So for the duration the panel and its shadow window step down below it instead.
+    ///
+    /// The panel also refuses key meanwhile: its search field's FocusState pulls key back
+    /// to the panel as soon as focus moves inside the modal (same reason as pinned mode
+    /// and the ⌘K card), and a modal session doesn't let the user click it back.
+    func runModalAbovePanel<T>(_ body: () -> T) -> T {
+        suppressDismiss = true
+        let keyable = panel as? KeyablePanel
+        let refusedKeyBefore = keyable?.refuseKey ?? false
+        keyable?.refuseKey = true
+        let windows = panel.map { [$0] + ($0.childWindows ?? []) } ?? []
+        let levels = windows.map(\.level)
+        for window in windows { window.level = .floating }
+        let result = body()
+        for (window, level) in zip(windows, levels) { window.level = level }
+        keyable?.refuseKey = refusedKeyBefore
+        if let panel, panel.isVisible {
+            // Pinned: stays non-key, as it was
+            if refusedKeyBefore { panel.orderFront(nil) } else { panel.makeKeyAndOrderFront(nil) }
+        }
+        // The panel's resign-key handling runs in a Task that may only get to run once
+        // the modal loop has ended; keep the flag up until it has.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+            self?.suppressDismiss = false
+        }
+        return result
+    }
     private var snapGuide: SnapGuideWindow?
     private var bottomChromeHeight: CGFloat?
     private var motionObserver: NSObjectProtocol?
@@ -205,6 +280,7 @@ final class QuickPanelWindowController {
                 self.frameAnimation?.cancel(finish: true)
                 self.frameAnimation = nil
                 panel.alphaValue = 1
+                self.shadowPanel?.alphaValue = 1
             }
         }
     }
@@ -236,15 +312,22 @@ final class QuickPanelWindowController {
     }
 
     func show(clipboardManager: ClipboardManager, modelContainer: ModelContainer) {
+        // 贴边条正在滑出：这 0.2 秒里的再次按键不处理，滑完再按即可
+        if isSlidingOut { return }
         if let existing = panel, existing.isVisible {
             // 再次按开关热键 = 用户主动关闭，置顶时也要关
-            dismiss(force: true)
+            dismiss(force: true, animated: true)
             return
         }
 
         previousApp = NSWorkspace.shared.frontmostApplication
+        let isBottomFloating = panelStyle == .bottomFloating
+        let presentation: QuickPanelPresentation = isBottomFloating ? .window : QuickPanelSettings.presentation
+        let shelfEdge = QuickPanelSettings.shelfEdge
         // 必须在下面 makeKey() 之前采样：抢了 key 之后读到的可能已是面板自己的焦点。
-        previousFocusIsTextInput = Self.focusIsTextInput(previousApp)
+        // 光标位置只有贴边条「避开输入位置」用得上，其余情况不多发 AX 请求。
+        let focus = CaretLocator.sample(previousApp, wantsCaret: presentation == .shelf && shelfEdge == .auto)
+        previousFocusIsTextInput = focus.isTextInput
 
         if !isWarmedUp {
             warmUp(clipboardManager: clipboardManager, modelContainer: modelContainer)
@@ -255,58 +338,75 @@ final class QuickPanelWindowController {
         frameAnimation = nil
 
         let shouldAnimate = QuickPanelMotion.allowsPresentation
-        if panelStyle == .bottomFloating {
+        var shelfDock: ShelfPlacement.Dock? = nil
+        var shelfTarget = panel.frame
+
+        if isBottomFloating {
+            self.presentation = .window
+            layoutState?.presentation = .window
             positionBottomFloating(panel, animated: shouldAnimate)
         } else {
-            positionPanel(panel)
-        }
-
-        let useClassicMotion = shouldAnimate && panelStyle != .bottomFloating
-        if useClassicMotion {
-            // 起始状态：alpha 0 + scale 0.995（极轻微缩放）
-            panel.alphaValue = 0
-            if let layer = panel.contentView?.layer {
-                CATransaction.begin()
-                CATransaction.setDisableActions(true)
-                layer.removeAnimation(forKey: "showScale")
-                layer.transform = CATransform3DMakeScale(0.995, 0.995, 1)
-                CATransaction.commit()
+            applyPresentation(presentation, to: panel)
+            shelfDock = presentation == .shelf
+                ? positionShelf(panel, edge: shelfEdge, focus: focus)
+                : nil
+            if shelfDock == nil { positionPanel(panel) }
+            // 对子窗口 orderOut 会把它从父窗口上摘掉（dismiss 里就是这么收的），所以每次
+            // 显示都要重新挂回去；不挂回去它就成了独立窗口，面板关了它还留着。
+            if let shadowPanel {
+                syncShadow(to: panel)
+                if shadowPanel.parent == nil {
+                    panel.addChildWindow(shadowPanel, ordered: .below)
+                }
             }
-        } else if panelStyle != .bottomFloating {
-            panel.alphaValue = 1
-            if let layer = panel.contentView?.layer {
-                CATransaction.begin()
-                CATransaction.setDisableActions(true)
+
+            // 入场只做淡入，不做缩放。之前面板内容有一个 0.995→1 的缩放：投影在另一个窗口
+            // 里，两个窗口的 layer 动画各自向窗口服务器提交，差一帧边线和投影就错开成重影；
+            // 投影不缩、只缩面板则边线从投影里「滑」出来。两个窗口都先在 alpha 0 时排好序，
+            // 再在同一个动画组里一起淡入，顺序上的一帧差看不见。
+            for layer in [panel.contentView?.layer, shadowPanel?.contentView?.layer].compactMap({ $0 }) {
                 layer.removeAnimation(forKey: "showScale")
                 layer.transform = CATransform3DIdentity
-                CATransaction.commit()
+            }
+            // 窗口形态淡入；贴边条全程不透明，靠滑动入场
+            let startAlpha: CGFloat = shouldAnimate && shelfDock == nil ? 0 : 1
+            panel.alphaValue = startAlpha
+            shadowPanel?.alphaValue = startAlpha
+            // 贴边条从所贴那条边的屏幕外面整条滑进来。投影是子窗口，跟着面板一起移动。
+            shelfTarget = panel.frame
+            if shouldAnimate, let shelfDock {
+                let screenFrame = NSScreen.screens.first { $0.frame.intersects(shelfTarget) }?.frame ?? shelfTarget
+                let startY = shelfDock == .bottom
+                    ? screenFrame.minY - shelfTarget.height - Self.SHELF_SLIDE_OVERSHOOT
+                    : screenFrame.maxY + Self.SHELF_SLIDE_OVERSHOOT
+                panel.setFrameOrigin(NSPoint(x: shelfTarget.minX, y: startY))
             }
         }
 
         panel.orderFrontRegardless()
         panel.makeKey()
+        shadowPanel?.order(.below, relativeTo: panel.windowNumber)
 
-        if useClassicMotion {
-            // 共享短过渡，仅作轻微空间引导。
-            NSAnimationContext.runAnimationGroup { ctx in
-                ctx.duration = QuickPanelMotion.presentationDuration
-                ctx.timingFunction = CAMediaTimingFunction(name: .easeOut)
-                panel.animator().alphaValue = 1
-            }
-            if let layer = panel.contentView?.layer {
-                let anim = CABasicAnimation(keyPath: "transform")
-                anim.fromValue = CATransform3DMakeScale(0.995, 0.995, 1)
-                anim.toValue = CATransform3DIdentity
-                anim.duration = QuickPanelMotion.presentationDuration
-                anim.timingFunction = CAMediaTimingFunction(name: .easeOut)
-                layer.add(anim, forKey: "showScale")
-                layer.transform = CATransform3DIdentity
+        if !isBottomFloating && shouldAnimate {
+            NSAnimationContext.runAnimationGroup { [shadowPanel] ctx in
+                if shelfDock != nil {
+                    // 先快后慢，像抽屉被推出来
+                    ctx.duration = 0.32
+                    ctx.timingFunction = CAMediaTimingFunction(controlPoints: 0.16, 1, 0.3, 1)
+                    panel.animator().setFrame(shelfTarget, display: true)
+                } else {
+                    ctx.duration = QuickPanelMotion.presentationDuration
+                    ctx.timingFunction = CAMediaTimingFunction(name: .easeOut)
+                    panel.animator().alphaValue = 1
+                    shadowPanel?.animator().alphaValue = 1
+                }
             }
         }
 
         installClickOutsideMonitor()
         installDeactivationObserver()
-        installMoveObserver()
+        // 贴边条不能拖动，吸附参考线用不上
+        if shelfDock == nil { installMoveObserver() }
         NotificationCenter.default.post(name: .quickPanelDidShow, object: nil)
         UsageTracker.pingIfNeeded(source: .quick)
     }
@@ -321,28 +421,10 @@ final class QuickPanelWindowController {
         previousFocusIsTextInput = Self.focusIsTextInput(previousApp)
     }
 
-    /// 焦点落在这些 AX 角色上时，用户的意图是「往这个框里打字」，而不是操作 App 的主内容区。
-    private static let TEXT_INPUT_AX_ROLES: Set<String> = [
-        kAXTextFieldRole, kAXTextAreaRole, kAXComboBoxRole, "AXSearchField",
-    ]
-
-    /// 采样目标 App 此刻的键盘焦点是不是文本输入控件。
-    ///
-    /// 必须在面板 `makeKey()` **之前**调用。无辅助功能权限、目标 App 不响应 AX、
-    /// 或焦点不在文本控件上时一律返回 false —— 即退回既有行为，不会让粘贴变得更差。
+    /// 采样目标 App 此刻的键盘焦点是不是文本输入控件。必须在面板 `makeKey()` **之前**调用。
+    /// 无辅助功能权限、目标 App 不响应 AX、或焦点不在文本控件上时一律返回 false。
     private static func focusIsTextInput(_ app: NSRunningApplication?) -> Bool {
-        guard let pid = app?.processIdentifier else { return false }
-        let axApp = AXUIElementCreateApplication(pid)
-        // 目标 App 卡住时 AX 查询默认要等好几秒，会把面板弹出一起拖住；限死 200ms。
-        AXUIElementSetMessagingTimeout(axApp, 0.2)
-        var focusedRef: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(axApp, kAXFocusedUIElementAttribute as CFString, &focusedRef) == .success,
-              let focusedRef, CFGetTypeID(focusedRef) == AXUIElementGetTypeID() else { return false }
-        let element = focusedRef as! AXUIElement
-        var roleRef: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(element, kAXRoleAttribute as CFString, &roleRef) == .success,
-              let role = roleRef as? String else { return false }
-        return TEXT_INPUT_AX_ROLES.contains(role)
+        CaretLocator.sample(app, wantsCaret: false).isTextInput
     }
 
     /// - Parameter force: 置顶时，粘贴/复制完成的收尾调用（`force == false`）不关闭面板，
@@ -364,7 +446,7 @@ final class QuickPanelWindowController {
         let isMouseDown = NSEvent.pressedMouseButtons != 0
         let mouseInPanel = panel?.frame.contains(NSEvent.mouseLocation) ?? false
         if isMouseDown, mouseInPanel { return }
-        dismiss()
+        dismiss(animated: true)
     }
 
     private var paletteHoldsKey = false
@@ -387,7 +469,12 @@ final class QuickPanelWindowController {
         }
     }
 
-    func dismiss(force: Bool = false) {
+    /// - Parameter animated: 贴边条滑回所贴的那条边再消失。esc、再按一次快捷键、点外面 / 切走、
+    ///   拖拽完成都用；粘贴路径（`dismissAndPaste`、粘贴并销毁）必须立刻消失，免得面板还在时就发出 ⌘V。
+    func dismiss(force: Bool = false, animated: Bool = false) {
+        // 已经在滑出：点外面会连着触发好几条关闭路径，后面的不再起新动画（新动画会打断旧的，
+        // 旧动画的收尾立刻执行，条就半路突然消失）。不带动画的关闭（粘贴）照常立即执行
+        if animated, isSlidingOut { return }
         if isPinned && !force { return }
         frameAnimation?.cancel(finish: false)
         frameAnimation = nil
@@ -401,17 +488,27 @@ final class QuickPanelWindowController {
         removeMoveObserver()
         snapGuide?.orderOut(nil)
         QuickLookHelper.shared.closePreview()
-        if panelStyle != .bottomFloating {
+        // 底部悬浮和贴边条的位置每次现算，记下来会覆盖窗口形态的「记住上次位置」
+        if panelStyle != .bottomFloating && presentation == .window {
             savePosition(panel)
         }
         // 命令面板是 SwiftUI `.popover`（NSPopover 子窗口）。下面 layoutSubtreeIfNeeded 会同步把
         // showCommandPalette=false 刷下去、触发 NSPopover.close() 的 ~200ms 关闭动画——粘贴瞬间完成、
         // 浮层还在淡出，就成了"先粘后关"。teardown 时先把子窗口无动画 orderOut，等会触发 close() 时
         // 已无可见内容可动画，浮层和面板一起干脆消失。
-        for child in panel.childWindows ?? [] {
+        // 面板已经不在屏幕上（粘贴后系统又补发一次失去焦点）就不必滑
+        let slideOut = animated && panel.isVisible && panelStyle != .bottomFloating && presentation == .shelf && QuickPanelMotion.allowsPresentation
+        for child in panel.childWindows ?? [] where !(slideOut && child === shadowPanel) {
             child.animationBehavior = .none
             child.orderOut(nil)
         }
+        if slideOut {
+            slideOutShelf(panel, restoreFocus: force)
+            HotkeyManager.shared.isQuickPanelVisible = false
+            return
+        }
+        // 投影窗口不在子窗口列表里时（上面的 orderOut 已把它摘掉、或 show 没走完）也要收。
+        shadowPanel?.orderOut(nil)
         // 先通知视图清理状态（搜索文本、pill 等），强制 SwiftUI 完成一次重绘后再隐藏 panel；
         // 这样下次打开时首帧是干净状态，不会闪现上次的 `/` 建议浮层
         NotificationCenter.default.post(name: .quickPanelWillDismiss, object: nil)
@@ -424,6 +521,59 @@ final class QuickPanelWindowController {
         // dismissAndPaste 自己 activate 目标 App。
         orderOutAvoidingKeyProposal(panel, restoreFocus: force)
         HotkeyManager.shared.isQuickPanelVisible = false
+    }
+
+    /// 贴边条主动关闭时滑回所贴的那条边。投影是子窗口，跟着一起走。
+    /// 先拒绝成为 key、交还焦点，理由同 `orderOutAvoidingKeyProposal`；视图清理状态放到滑完以后，
+    /// 不然滑出途中会看到搜索词、筛选被重置。
+    private func slideOutShelf(_ panel: NSPanel, restoreFocus: Bool) {
+        let keyable = panel as? KeyablePanel
+        keyable?.refuseKey = true
+        if restoreFocus { previousApp?.activate(options: []) }
+        let start = panel.frame
+        let dock = layoutState?.shelfDock ?? .bottom
+        let screenFrame = NSScreen.screens.first { $0.frame.intersects(start) }?.frame ?? start
+        var end = start
+        end.origin.y = dock == .bottom
+            ? screenFrame.minY - start.height - Self.SHELF_SLIDE_OVERSHOOT
+            : screenFrame.maxY + Self.SHELF_SLIDE_OVERSHOOT
+        isSlidingOut = true
+        NSAnimationContext.runAnimationGroup({ ctx in
+            ctx.duration = 0.2
+            // 先慢后快，像被收回边缘
+            ctx.timingFunction = CAMediaTimingFunction(controlPoints: 0.5, 0, 0.75, 0)
+            panel.animator().setFrame(end, display: true)
+        }, completionHandler: { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                NotificationCenter.default.post(name: .quickPanelWillDismiss, object: nil)
+                panel.contentView?.layoutSubtreeIfNeeded()
+                panel.displayIfNeeded()
+                panel.orderOut(nil)
+                self.shadowPanel?.orderOut(nil)
+                keyable?.refuseKey = self.isPinned
+                self.isSlidingOut = false
+            }
+        })
+    }
+
+    /// 贴边条进编辑 / 拆分页面时临时长高到屏幕可用高度的 58%，退出时收回。
+    /// 贴底时往上长（底边不动），贴顶时往下长（顶边不动）。
+    func setShelfExpanded(_ expanded: Bool) {
+        guard presentation == .shelf, let panel, panel.isVisible, !isSlidingOut, shelfRestingFrame != .zero,
+              let screen = NSScreen.screens.first(where: { $0.frame.intersects(shelfRestingFrame) }) else { return }
+        let height = expanded ? (screen.visibleFrame.height * 0.58).rounded() : ShelfPlacement.height
+        // 以条摆好时的落点为准，不用 panel.frame：刚打开就按 ⌘E 时入场动画还没滑到位，
+        // 按半路的位置算会让条停在屏幕外一截
+        var frame = shelfRestingFrame
+        if layoutState?.shelfDock == .top { frame.origin.y = shelfRestingFrame.maxY - height }
+        frame.size.height = height
+        guard frame != panel.frame else { return }
+        NSAnimationContext.runAnimationGroup { ctx in
+            ctx.duration = 0.25
+            ctx.timingFunction = CAMediaTimingFunction(controlPoints: 0.2, 0.85, 0.25, 1)
+            panel.animator().setFrame(frame, display: true)
+        }
     }
 
     /// macOS 26 (Tahoe) 的窗口协调器（NSWMWindowCoordinator）在 orderOut 一个**可成为
@@ -517,15 +667,14 @@ final class QuickPanelWindowController {
         panel.isMovableByWindowBackground = true
         panel.backgroundColor = .clear
         panel.isOpaque = false
-        panel.hasShadow = true
+        // 底部悬浮走自身 QuickPanelBottomTheme 圆角壳与系统阴影；经典/贴边条由 shadowPanel 自绘投影。
+        panel.hasShadow = bottom
         panel.hidesOnDeactivate = false
         panel.titleVisibility = .hidden
         panel.titlebarAppearsTransparent = true
-        panel.standardWindowButton(.closeButton)?.isHidden = true
-        panel.standardWindowButton(.miniaturizeButton)?.isHidden = true
-        panel.standardWindowButton(.zoomButton)?.isHidden = true
+        Self.hideWindowButtons(of: panel)
 
-        if panelStyle != .bottomFloating {
+        if !bottom {
             // Cover the titlebar with a draggable view so clicks there
             // go through isMovableByWindowBackground instead of system titlebar handling
             let titlebarCover = NSTitlebarAccessoryViewController()
@@ -539,77 +688,70 @@ final class QuickPanelWindowController {
         let hostingView = hosting.view
         hostingView.translatesAutoresizingMaskIntoConstraints = false
 
-        // macOS 26 走 Liquid Glass，但玻璃只负责边缘折射/高光/形态，亮度另有一层
-        // 锁死。166c650 那版把 hostingView 直接设成 glass.contentView，亮度全靠
-        // tintColor——而 tint 是「染色」（跟背景混合、保留背景亮度），不是 alpha
-        // 合成，所以探针里 tint 1.0 叠黑背景仍是中灰、黑字糊掉，ed71b8b 才整体回退。
-        // 这里改成 GlassContrastView 在下、glass 在上的分层：contrast 层成为玻璃
-        // 采样背景的一部分（glass 看到的是 a*windowBackground + (1-a)*窗口后方），
-        // 亮度可预测且跟随外观，而玻璃自己的折射、高光、取色完整保留在最上面。
         let panelFrame = NSRect(x: 0, y: 0, width: panelWidth, height: panelHeight)
         let container: NSView
-        if #available(macOS 26.0, *) {
-            // 对比层做玻璃的「兄弟」而不是 tintColor：tint 是染色、保留背景亮度，
-            // 所以 tint 1.0 叠黑背景仍是中灰（ed71b8b 踩过）；兄弟层是普通 alpha
-            // 合成，亮度可预测。
-            let glassHost = NSView(frame: panelFrame)
-            glassHost.wantsLayer = true
-            glassHost.layer?.cornerRadius = PANEL_CORNER_RADIUS
-            glassHost.layer?.masksToBounds = true
-
-            // 对比层先加、位于玻璃下方：玻璃采样的是「窗口后方内容 + 这层底色」，
-            // 折射、边缘高光、环境取色都画在它之上。之前把它盖在玻璃上面，等于在
-            // 玻璃上贴了一层半透明磨砂膜，把玻璃的身份特征均匀削掉了一半。
-            let backdrop = GlassContrastView(frame: panelFrame)
-            backdrop.wantsLayer = true
-            backdrop.autoresizingMask = [.width, .height]
-            glassHost.addSubview(backdrop)
-
-            let glass = NSGlassEffectView(frame: panelFrame)
-            glass.cornerRadius = PANEL_CORNER_RADIUS
-            glass.autoresizingMask = [.width, .height]
-            glassHost.addSubview(glass)
-
-            glassHost.addSubview(hostingView)
+        if bottom {
+            let bottomContainer = NSView(frame: panelFrame)
+            bottomContainer.wantsLayer = true
+            bottomContainer.layer?.cornerRadius = QuickPanelBottomTheme.windowCornerRadius
+            bottomContainer.layer?.masksToBounds = true
+            bottomContainer.addSubview(hostingView)
             NSLayoutConstraint.activate([
-                hostingView.topAnchor.constraint(equalTo: glassHost.topAnchor),
-                hostingView.bottomAnchor.constraint(equalTo: glassHost.bottomAnchor),
-                hostingView.leadingAnchor.constraint(equalTo: glassHost.leadingAnchor),
-                hostingView.trailingAnchor.constraint(equalTo: glassHost.trailingAnchor),
+                hostingView.topAnchor.constraint(equalTo: bottomContainer.topAnchor),
+                hostingView.bottomAnchor.constraint(equalTo: bottomContainer.bottomAnchor),
+                hostingView.leadingAnchor.constraint(equalTo: bottomContainer.leadingAnchor),
+                hostingView.trailingAnchor.constraint(equalTo: bottomContainer.trailingAnchor),
             ])
-            container = glassHost
+            container = bottomContainer
+            shadowPanel = nil
         } else {
-            let legacy = NSView(frame: panelFrame)
-            legacy.wantsLayer = true
-            legacy.layer?.cornerRadius = PANEL_CORNER_RADIUS
-            legacy.layer?.masksToBounds = true
+            // 面板本体不用 NSGlassEffectView。3cdba6f / 6f9faaf 两版试过「对比层在下、玻璃
+            // 在上」的分层，实测（2026-09-26，黑底 #151515 前）：对比层压到 #191919、alpha 0.5
+            // 之后面板本体仍停在 #2b2b2b，玻璃材质自己有一道亮度下限，顶边还带一条 8px 的
+            // 高光渐变；同一背景前 Raycast 面板是 #141415，跟背景几乎同色，全靠 1px 细线和
+            // 阴影勾轮廓。所以本体退回 Raycast 同款三层：背后内容模糊 + 跟随外观的染色层 +
+            // 1px 细线；浮在上面的标签栏、底栏胶囊、⌘K 卡片仍是玻璃，层次由它们提供。
+            let host = PanelHostView(frame: panelFrame)
+            host.wantsLayer = true
+            host.layer?.cornerRadius = PANEL_CORNER_RADIUS
+            host.layer?.masksToBounds = true
+            host.layer?.borderWidth = 1
 
-            let visualEffect = NSVisualEffectView(frame: legacy.bounds)
-            visualEffect.material = .headerView
-            visualEffect.blendingMode = .behindWindow
-            visualEffect.state = .active
-            visualEffect.autoresizingMask = [.width, .height]
-            legacy.addSubview(visualEffect)
+            let blur = NSVisualEffectView(frame: panelFrame)
+            blur.material = .hudWindow
+            blur.blendingMode = .behindWindow
+            blur.state = .active
+            blur.autoresizingMask = [.width, .height]
+            host.addSubview(blur)
 
-            legacy.addSubview(hostingView)
+            let tint = PanelTintView(frame: panelFrame)
+            tint.wantsLayer = true
+            tint.autoresizingMask = [.width, .height]
+            host.addSubview(tint)
+
+            host.addSubview(hostingView)
             NSLayoutConstraint.activate([
-                hostingView.topAnchor.constraint(equalTo: legacy.topAnchor),
-                hostingView.bottomAnchor.constraint(equalTo: legacy.bottomAnchor),
-                hostingView.leadingAnchor.constraint(equalTo: legacy.leadingAnchor),
-                hostingView.trailingAnchor.constraint(equalTo: legacy.trailingAnchor),
+                hostingView.topAnchor.constraint(equalTo: host.topAnchor),
+                hostingView.bottomAnchor.constraint(equalTo: host.bottomAnchor),
+                hostingView.leadingAnchor.constraint(equalTo: host.leadingAnchor),
+                hostingView.trailingAnchor.constraint(equalTo: host.trailingAnchor),
             ])
-            container = legacy
+            container = host
         }
         container.layoutSubtreeIfNeeded()
 
         panel.contentView = container
-        if panelStyle == .bottomFloating {
+        if bottom {
             panel.minSize = NSSize(
                 width: QuickPanelBottomGeometry.minimumWidth,
                 height: QuickPanelBottomGeometry.minimumHeight(for: currentBottomMode)
             )
         } else {
             panel.minSize = NSSize(width: MIN_WIDTH, height: MIN_HEIGHT)
+            let shadowPanel = DiffuseShadow.makePanel(level: panel.level)
+            panel.addChildWindow(shadowPanel, ordered: .below)
+            self.shadowPanel = shadowPanel
+            syncShadow(to: panel)
         }
 
         // Live layout follows every resize. Persist only after the user finishes
@@ -624,19 +766,21 @@ final class QuickPanelWindowController {
             forName: NSWindow.didResizeNotification,
             object: panel,
             queue: .main
-        ) { [weak panel, weak state] _ in
+        ) { [weak self, weak panel, weak state] _ in
             Task { @MainActor in
-                guard let size = panel?.frame.size else { return }
+                guard let panel else { return }
+                let size = panel.frame.size
                 // Only publish width here. Height drives card metrics; writing it
                 // during AppKit layout retriggers SwiftUI and SIGSEGVs (macOS 26).
                 state?.width = size.width
+                self?.syncShadow(to: panel)
             }
         }
         liveResizeObserver = NotificationCenter.default.addObserver(
             forName: NSWindow.didEndLiveResizeNotification,
             object: panel,
             queue: .main
-        ) { [weak panel, weak state] _ in
+        ) { [weak self, weak panel, weak state] _ in
             Task { @MainActor in
                 guard let size = panel?.frame.size else { return }
                 state?.height = size.height
@@ -648,7 +792,7 @@ final class QuickPanelWindowController {
                         rawValue: UserDefaults.standard.string(forKey: QuickPanelBottomDefaults.modeStorageKey) ?? ""
                     ) ?? .compact
                     QuickPanelBottomDefaults.persist(size: size, mode: mode, screenFrame: screen?.visibleFrame ?? .zero)
-                } else {
+                } else if self?.presentation == .window {
                     UserDefaults.standard.set(Double(size.width), forKey: "\(SIZE_KEY).width")
                     UserDefaults.standard.set(Double(size.height), forKey: "\(SIZE_KEY).height")
                 }
@@ -688,6 +832,12 @@ final class QuickPanelWindowController {
     func handleStyleChange(to style: QuickPanelStyle) {
         dismiss(force: true)
         isWarmedUp = false
+        if let shadowPanel {
+            shadowPanel.parent?.removeChildWindow(shadowPanel)
+            shadowPanel.orderOut(nil)
+            shadowPanel.contentView = nil
+            self.shadowPanel = nil
+        }
         panel = nil
         layoutState = nil
         bottomChromeHeight = nil
@@ -769,6 +919,96 @@ final class QuickPanelWindowController {
         // Programmatic mode changes don't trigger didEndLiveResize. Sync after
         // setFrame, outside AppKit's layout callback, so cards use the new height.
         layoutState?.height = panel.frame.height
+    }
+
+    // MARK: - Presentation
+
+    /// 贴边条入场起点比屏幕边缘再往外多出的距离，免得投影在动画开始那一帧就露出来
+    private static let SHELF_SLIDE_OVERSHOOT: CGFloat = 24
+
+    /// 这次显示用的形态
+    private(set) var presentation: QuickPanelPresentation = .window
+    /// 贴边条正在滑出（主动关闭的 0.2 秒动画）
+    private var isSlidingOut = false
+    /// 贴边条这次摆好的位置（入场动画的终点）
+    private var shelfRestingFrame: CGRect = .zero
+
+    /// 两种形态共用一个窗口：贴边条不能拖动、不能改大小；切回窗口形态时恢复保存的大小。
+    private func applyPresentation(_ presentation: QuickPanelPresentation, to panel: NSPanel) {
+        self.presentation = presentation
+        layoutState?.presentation = presentation
+        switch presentation {
+        case .shelf:
+            (panel as? KeyablePanel)?.allowsOffscreenFrame = true
+            // 贴边条的顶栏整个落在（隐藏的）标题栏那一截里：标题栏会先截走点击，标签点不动，
+            // 按住还能把整条拖走。藏起标题栏、禁止拖动窗口。
+            titlebarContainer(of: panel)?.isHidden = true
+            panel.isMovable = false
+            panel.isMovableByWindowBackground = false
+            panel.styleMask.remove(.resizable)
+            // KeyablePanel.setFrame 会按 minSize 撑高，先放开到条的高度
+            panel.minSize = NSSize(width: MIN_WIDTH, height: ShelfPlacement.height)
+        case .window:
+            (panel as? KeyablePanel)?.allowsOffscreenFrame = false
+            titlebarContainer(of: panel)?.isHidden = false
+            panel.isMovable = true
+            panel.isMovableByWindowBackground = true
+            panel.styleMask.insert(.resizable)
+            // 改 styleMask 会让系统重建标题栏按钮，新建的红绿灯是显示状态，得重新藏一次
+            Self.hideWindowButtons(of: panel)
+            panel.minSize = NSSize(width: MIN_WIDTH, height: MIN_HEIGHT)
+            // 上一次是贴边条时，窗口还是条的尺寸
+            let saved = NSSize(width: panelWidth, height: panelHeight)
+            if panel.frame.size != saved {
+                panel.setFrame(NSRect(origin: panel.frame.origin, size: saved), display: false)
+                syncShadow(to: panel)
+            }
+        }
+    }
+
+    /// 藏起红绿灯。styleMask 每改一次系统都会重建这三个按钮（默认显示），改完要再调一次。
+    private static func hideWindowButtons(of panel: NSPanel) {
+        for type: NSWindow.ButtonType in [.closeButton, .miniaturizeButton, .zoomButton] {
+            panel.standardWindowButton(type)?.isHidden = true
+        }
+    }
+
+    /// 标题栏那一层（红绿灯所在的容器）。按钮都藏着，但它照样接住落在窗口顶部那一截的点击。
+    private func titlebarContainer(of panel: NSPanel) -> NSView? {
+        panel.standardWindowButton(.closeButton)?.superview?.superview
+    }
+
+    /// 把贴边条放到所在屏幕的顶边或底边，返回贴的是哪条边。
+    ///
+    /// 屏幕和「贴底会不会挡住输入位置」都按「光标 → 输入框中心」判断；都读不到时用活动
+    /// 窗口所在的屏幕，鼠标在这块屏幕上才拿鼠标位置判断，否则贴底。
+    private func positionShelf(_ panel: NSPanel, edge: QuickPanelShelfEdge, focus: FocusSnapshot) -> ShelfPlacement.Dock {
+        var anchor = focus.anchor
+        var screen = anchor.flatMap { point in NSScreen.screens.first { $0.frame.contains(point) } }
+        if screen == nil {
+            screen = ActiveWindowLocator.activeScreen() ?? NSScreen.screenWithMouse ?? NSScreen.main ?? NSScreen.screens.first
+            let mouse = NSEvent.mouseLocation
+            anchor = screen?.frame.contains(mouse) == true ? mouse : nil
+        }
+        guard let screen else { return .bottom }
+        let visible = screen.visibleFrame
+        let dock = ShelfPlacement.dock(preference: edge, anchor: anchor, visibleFrame: visible)
+        shelfRestingFrame = ShelfPlacement.frame(dock: dock, height: ShelfPlacement.height, visibleFrame: visible)
+        panel.setFrame(shelfRestingFrame, display: false)
+        syncShadow(to: panel)
+        layoutState?.shelfDock = dock
+        return dock
+    }
+
+    /// 让投影子窗口跟上面板的大小。位置由 child window 机制自动跟随，只有尺寸变了
+    /// 才需要重画（散射范围按轮廓算，不能简单拉伸）。
+    private func syncShadow(to panel: NSPanel) {
+        guard let shadowPanel else { return }
+        let frame = panel.frame.insetBy(dx: -DiffuseShadow.pad, dy: -DiffuseShadow.pad)
+        if shadowPanel.contentView?.frame.size != frame.size {
+            shadowPanel.contentView = DiffuseShadow.makeView(size: frame.size, cornerRadius: PANEL_CORNER_RADIUS, contactLineInDark: true)
+        }
+        shadowPanel.setFrame(frame, display: true)
     }
 
     private func positionPanel(_ panel: NSPanel) {
@@ -923,7 +1163,7 @@ final class QuickPanelWindowController {
         UserDefaults.standard.removeObject(forKey: "\(POSITION_KEY).rx")
         UserDefaults.standard.removeObject(forKey: "\(POSITION_KEY).ry")
         UserDefaults.standard.removeObject(forKey: POSITION_SCREEN_KEY)
-        guard let panel, panel.isVisible else { return }
+        guard let panel, panel.isVisible, panelStyle != .bottomFloating, presentation == .window else { return }
         positionPanel(panel)
     }
 
@@ -948,7 +1188,7 @@ final class QuickPanelWindowController {
             if self.isPinned || self.suppressDismiss { return }
             if let panel = self.panel, panel.frame.contains(NSEvent.mouseLocation) { return }
             Task { @MainActor in
-                self.dismiss()
+                self.dismiss(animated: true)
             }
         }
     }
@@ -971,7 +1211,7 @@ final class QuickPanelWindowController {
                 let isMouseDown = NSEvent.pressedMouseButtons != 0
                 let mouseInPanel = self.panel?.frame.contains(NSEvent.mouseLocation) ?? false
                 if isMouseDown, mouseInPanel { return }
-                self.dismiss()
+                self.dismiss(animated: true)
             }
         }
         // Panel lost key (e.g. another window took focus, or Cmd+Tab)

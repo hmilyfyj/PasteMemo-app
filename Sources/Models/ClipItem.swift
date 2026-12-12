@@ -1,6 +1,7 @@
 import Foundation
 import SwiftData
 import AppKit
+import CryptoKit
 
 enum OCRStatus: String, Codable, CaseIterable {
     case pending = "pending"
@@ -188,6 +189,12 @@ final class ClipItem {
     /// SMSCodeWatcher (content holds just the code). Drives the code badge in
     /// list rows and the original-message preview. nil for every other clip.
     var smsMessageText: String?
+    /// SHA-256 of `imageData` for raw clipboard images (`content == "[Image]"`). Every such
+    /// clip shares that same `content`, so the duplicate check on copy narrows by this
+    /// instead of loading every image clip's bytes. nil = not computed yet (clips from before
+    /// this field, imports, undo restores): the duplicate check fills it in the first time it
+    /// compares the clip. "" = the clip has no image bytes. See `imageFingerprint(of:)`.
+    var imageFingerprint: String?
 
     @MainActor
     init(
@@ -376,6 +383,12 @@ final class ClipItem {
         return name + suffix
     }
 
+    /// Value stored in `imageFingerprint`: hex SHA-256 of the bytes, "" when there are none.
+    static func imageFingerprint(of data: Data?) -> String {
+        guard let data else { return "" }
+        return SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    }
+
     @MainActor
     static func buildTitle(content: String, contentType: ClipContentType, imageData: Data? = nil, filePaths: String? = nil) -> String {
         switch contentType {
@@ -425,6 +438,36 @@ final class ClipItem {
             let trimmed = prefix.components(separatedBy: .whitespacesAndNewlines)
                 .filter { !$0.isEmpty }.joined(separator: " ")
             return trimmed.isEmpty ? "[Empty]" : trimmed
+        }
+    }
+}
+
+extension ClipItem {
+    /// Deleted, so no stored property may be read. `isDeleted` only covers a delete that hasn't
+    /// been saved: once it is, SwiftData reports `isDeleted == false` again and detaches the
+    /// context instead (measured 2026-10-27). Reading a property then traps, and an
+    /// external-storage one (rich text, image) throws from Core Data — a view still holding the
+    /// clip while a bulk delete saves batch by batch crashed exactly that way.
+    var isGone: Bool { isDeleted || modelContext == nil }
+
+    /// 除了纯文本还带着富文本格式（RTF / HTML）。先看 `richTextType`：它不是外部存储，
+    /// 判断时不用把几 MB 的富文本读进来；两者总是一起写一起清，`richTextData` 只兜底
+    /// 少了类型的老条目。
+    var hasRichText: Bool {
+        richTextType != nil || richTextData != nil
+    }
+
+    /// 能在主窗口 / 快捷面板里直接改文字的条目：内容本身就是一段字符串的类型。
+    /// `data:image/...` 链接除外——它是几 MB 的 base64，没法当文字改。
+    var isEditableText: Bool {
+        guard !isGone else { return false }
+        switch contentType {
+        case .text, .code, .color, .email, .phone:
+            return true
+        case .link:
+            return !DataImageURI.isDataImageURI(content)
+        case .image, .file, .video, .audio, .document, .archive, .application, .mixed:
+            return false
         }
     }
 }
