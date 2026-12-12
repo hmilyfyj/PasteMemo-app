@@ -1703,6 +1703,8 @@ struct QuickPanelView: View {
     private var shelfStrip: some View {
         ShelfStripView(
             groups: groupedItems,
+            displayOrderItems: displayOrderItems,
+            searchText: store.searchText,
             focusedID: lastNavigatedID ?? selectedItemIDs.first,
             selectedIDs: selectedItemIDs,
             pickOrder: isPicking || selectedItemIDs.count > 1 ? orderedSelectionIDs : [],

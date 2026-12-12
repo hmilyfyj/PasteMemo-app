@@ -64,6 +64,7 @@ enum ShelfCardText {
 /// 贴边条里的一张卡片。只负责画；选中、粘贴等行为由 QuickPanelView 处理。
 struct ShelfCardView: View {
     let item: ClipItem
+    let searchText: String
     /// 键盘焦点所在的卡片：粗描边
     let isFocused: Bool
     /// 被勾选进多选：细描边
@@ -125,10 +126,19 @@ struct ShelfCardView: View {
         }
     }
 
+    @ViewBuilder
+    private func searchableText(_ text: String) -> some View {
+        if searchText.isEmpty {
+            Text(text)
+        } else {
+            HighlightedText(text, query: searchText)
+        }
+    }
+
     private var textFace: some View {
         let text = ShelfCardText.preview(of: item)
         let isShort = ShelfCardText.isShort(text)
-        return Text(text)
+        return searchableText(text)
             .font(isShort ? .system(size: 16, weight: .medium) : .system(size: 12.5))
             .lineSpacing(isShort ? 1 : 2.5)
             .foregroundStyle(.primary)
@@ -142,18 +152,18 @@ struct ShelfCardView: View {
         VStack(alignment: .leading, spacing: 7) {
             HStack(spacing: 6) {
                 favicon
-                Text(linkHost)
+                searchableText(linkHost)
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
             if let title = item.linkTitle, !title.isEmpty {
-                Text(title)
+                searchableText(title)
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(.primary)
                     .lineLimit(2)
             }
-            Text(item.content)
+            searchableText(item.content)
                 .font(.system(size: 10.5, design: .monospaced))
                 .foregroundStyle(.tertiary)
                 .lineLimit(2)
@@ -247,7 +257,7 @@ struct ShelfCardView: View {
             } else {
                 fileIcon(paths.first ?? "", size: 46)
             }
-            Text(item.displayTitle ?? URL(fileURLWithPath: paths.first ?? "").lastPathComponent)
+            searchableText(item.displayTitle ?? URL(fileURLWithPath: paths.first ?? "").lastPathComponent)
                 .font(.system(size: 12))
                 .foregroundStyle(.primary)
                 .multilineTextAlignment(.center)
