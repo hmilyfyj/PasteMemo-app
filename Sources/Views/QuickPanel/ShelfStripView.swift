@@ -8,6 +8,8 @@ import AppKit
 /// 行为都在 QuickPanelView，状态从那边传进来。
 struct ShelfStripView: View {
     let groups: [GroupedItem<ClipItem>]
+    let displayOrderItems: [ClipItem]
+    let searchText: String
     let focusedID: PersistentIdentifier?
     let selectedIDs: Set<PersistentIdentifier>
     /// 勾选顺序；非空时卡片角上标 ①②③
@@ -34,20 +36,34 @@ struct ShelfStripView: View {
     @State private var frames = CardFrameStore()
 
     private var itemIDs: [PersistentIdentifier] {
-        groups.flatMap(\.items).map(\.persistentModelID)
+        displayOrderItems.map(\.persistentModelID)
     }
 
     private var trailingIDs: Set<PersistentIdentifier> {
-        Set(groups.flatMap(\.items).suffix(6).map(\.persistentModelID))
+        Set(displayOrderItems.suffix(6).map(\.persistentModelID))
+    }
+
+    struct Section {
+        let group: TimeGroup?
+        let items: [ClipItem]
+    }
+
+    var sections: [Section] {
+        if groups.isEmpty {
+            return displayOrderItems.isEmpty ? [] : [Section(group: nil, items: displayOrderItems)]
+        }
+        return groups.map { Section(group: $0.group, items: $0.items) }
     }
 
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: ShelfCardMetrics.spacing) {
-                    ForEach(groups, id: \.group) { group in
-                        ShelfGroupLabel(text: group.group.label)
-                        ForEach(group.items, id: \.persistentModelID) { item in
+                    ForEach(sections, id: \.group) { section in
+                        if let group = section.group {
+                            ShelfGroupLabel(text: group.label)
+                        }
+                        ForEach(section.items, id: \.persistentModelID) { item in
                             card(item)
                         }
                     }
@@ -84,16 +100,22 @@ struct ShelfStripView: View {
         }
     }
 
-    private func card(_ item: ClipItem) -> some View {
+    func cardView(_ item: ClipItem) -> ShelfCardView {
         let id = item.persistentModelID
         let order = pickOrder.firstIndex(of: id).map { $0 + 1 }
         return ShelfCardView(
             item: item,
+            searchText: searchText,
             isFocused: id == focusedID,
             isPicked: selectedIDs.contains(id) && !pickOrder.isEmpty,
             pickOrder: order,
             shortcutNumber: showsShortcutNumbers ? shortcutIndex(item) : nil
         )
+    }
+
+    private func card(_ item: ClipItem) -> some View {
+        let id = item.persistentModelID
+        return cardView(item)
         .id(id)
         .onTapGesture { onTap(id) }
         .nativeContextMenuMonitor { contextMenu(item) }
@@ -171,8 +193,10 @@ private struct VerticalWheelToHorizontal: NSViewRepresentable {
     static func dismantleNSView(_ nsView: WheelBridgeView, coordinator: ()) { nsView.removeMonitor() }
 }
 
-private final class WheelBridgeView: NSView {
+final class WheelBridgeView: NSView {
     private var monitor: Any?
+
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
@@ -189,19 +213,20 @@ private final class WheelBridgeView: NSView {
         monitor = nil
     }
 
-    private var scrollView: NSScrollView? {
-        var current = superview
-        while let view = current {
-            if let scrollView = view as? NSScrollView { return scrollView }
-            current = view.superview
-        }
-        return nil
+    func targetScrollView(at location: NSPoint) -> NSScrollView? {
+        guard !isHiddenOrHasHiddenAncestor, let content = window?.contentView,
+              let scrollView = enclosingScrollView else { return nil }
+        let viewport = scrollView.contentView
+        guard viewport.bounds.contains(viewport.convert(location, from: nil)) else { return nil }
+        let hitPoint = content.superview?.convert(location, from: nil) ?? location
+        guard let hit = content.hitTest(hitPoint),
+              hit === scrollView || hit.enclosingScrollView === scrollView else { return nil }
+        return scrollView
     }
 
     private func redirect(_ event: NSEvent) -> NSEvent? {
-        guard event.window === window, let scrollView else { return event }
-        let point = scrollView.convert(event.locationInWindow, from: nil)
-        guard scrollView.bounds.contains(point) else { return event }
+        guard let window, window.isVisible, event.window === window,
+              let scrollView = targetScrollView(at: event.locationInWindow) else { return event }
         let dx = event.scrollingDeltaX
         let dy = event.scrollingDeltaY
         guard abs(dy) > abs(dx) else { return event }
