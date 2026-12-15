@@ -490,7 +490,7 @@ struct QuickPanelView: View {
                 footerBar
             }
         }
-        // 贴边条的高度是固定的 214（编辑时临时长高），窗口形态的最小尺寸限制不能套给它
+        // 贴边条的高度是固定的 262（编辑时临时长高），窗口形态的最小尺寸限制不能套给它
         .frame(minWidth: layoutState.isShelf ? 0 : 360, minHeight: layoutState.isShelf ? 0 : 420)
     }
 
@@ -829,7 +829,7 @@ struct QuickPanelView: View {
     /// Tallest the `/` suggestion dropdown is allowed to get; beyond this it scrolls.
     private static let suggestionsMaxHeight: CGFloat = 280
 
-    /// 贴边条只有 214 高：浮层收在条里（顶栏下沿到条底留 8pt），放不下的在浮层里滚动
+    /// 贴边条高度 262：浮层收在条里（顶栏下沿到条底留 8pt），放不下的在浮层里滚动
     private var suggestionsMaxHeight: CGFloat {
         guard layoutState.isShelf else { return Self.suggestionsMaxHeight }
         return ShelfPlacement.height - 42 - 8 - 12
@@ -1629,7 +1629,7 @@ struct QuickPanelView: View {
             .frame(maxWidth: .infinity)
             shelfTrailing
         }
-        .frame(height: 44)
+        .frame(height: ShelfPlacement.headerHeight)
         .padding(.horizontal, 12)
     }
 

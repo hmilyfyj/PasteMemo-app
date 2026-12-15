@@ -99,4 +99,29 @@ struct ShelfStripViewTests {
         marker.isHidden = true
         #expect(marker.targetScrollView(at: point) == nil)
     }
+
+    @Test("贴边条卡片渲染尺寸严格为 1:1 正方形 200×200pt（含挑选序号徽章状态）")
+    func renderedCardIsSquare200x200() throws {
+        let items = [
+            ClipItem(content: "短文本", sourceApp: "Notes", sourceAppBundleID: "com.apple.Notes"),
+            ClipItem(content: "https://example.org/docs", contentType: .link, sourceApp: "Safari"),
+            ClipItem(content: "/tmp/demo.pdf", contentType: .file),
+            ClipItem(content: "#FFAA00", contentType: .color),
+        ]
+        for (index, item) in items.enumerated() {
+            let card = ShelfCardView(
+                item: item,
+                searchText: "",
+                isFocused: index == 0,
+                isPicked: index == 1,
+                pickOrder: index == 1 ? 1 : nil,
+                shortcutNumber: index == 2 ? 3 : nil
+            )
+            let renderer = ImageRenderer(content: card)
+            renderer.scale = 1
+            let cgImage = try #require(renderer.cgImage)
+            #expect(cgImage.width == 200)
+            #expect(cgImage.height == 200)
+        }
+    }
 }

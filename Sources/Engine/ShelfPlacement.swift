@@ -15,8 +15,22 @@ enum ShelfPlacement {
     static let edgeGap: CGFloat = 8
     /// 宽屏上不铺满：超过这个宽度就居中限宽，免得看一遍要横扫整块屏幕
     static let maxWidth: CGFloat = 1800
-    /// 条的高度：顶栏 44 + 卡片区 170（上下留白 8 + 10，卡片 152）。第一期固定，不支持拖动调整
-    static let height: CGFloat = 214
+    /// 贴边条顶栏高度
+    static let headerHeight: CGFloat = 44
+    /// 卡片区上下留白（顶 8 + 底 10，给焦点卡片描边与投影留足余量）
+    static let stripTopPadding: CGFloat = 8
+    static let stripBottomPadding: CGFloat = 10
+    /// 卡片高度（1:1 标准正方形 200×200pt）
+    static let cardHeight: CGFloat = 200
+    /// 条的高度：顶栏 44 + 卡片区 218（上下留白 8 + 10，卡片 200）= 262。第一期固定，不支持拖动调整
+    static let height: CGFloat = headerHeight + stripTopPadding + cardHeight + stripBottomPadding
+    /// 编辑 / 拆分时的临时增高比例（屏幕可用高度的 58%）
+    static let expandedHeightRatio: CGFloat = 0.58
+
+    /// 编辑 / 拆分时的展开高度（屏幕可用高度的 58%，且不低于默认条高）
+    static func expandedHeight(for visibleFrame: CGRect) -> CGFloat {
+        max((visibleFrame.height * expandedHeightRatio).rounded(), height)
+    }
 
     /// 输入位置离条的上沿不到这么远，也算会被挡住：光标贴着条边很难看清
     static let coverMargin: CGFloat = 24
