@@ -50,12 +50,24 @@ struct ShelfStripViewTests {
                 let card = strip([item], query: search).cardView(item)
                 #expect(card.searchText == search)
                 let image = try #require(ImageRenderer(content: card).cgImage)
-                return try #require(image.dataProvider?.data) as Data
+                try #require(image.bitsPerComponent == 8)
+                let raw = try #require(image.dataProvider?.data) as Data
+                let rowSize = image.width * image.bitsPerPixel / 8
+                var pixels = Data(capacity: rowSize * image.height)
+                for row in 0..<image.height {
+                    let start = row * image.bytesPerRow
+                    pixels.append(raw[start..<(start + rowSize)])
+                }
+                return pixels
             }
             let plain = try render("")
-            let highlighted = try render(query)
-            #expect(highlighted != plain)
-            #expect(try render("") == plain)
+            func maxChannelDelta(_ search: String) throws -> Int {
+                let pixels = try render(search)
+                try #require(pixels.count == plain.count)
+                return zip(plain, pixels).lazy.map { abs(Int($0) - Int($1)) }.max() ?? 0
+            }
+            #expect(try maxChannelDelta(query) > 32, "应高亮：\(query)")
+            #expect(try maxChannelDelta("") <= 1, "清空后仅允许 8 位通道舍入差异：\(query)")
         }
     }
 
