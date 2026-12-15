@@ -70,8 +70,8 @@ struct ShelfStripView: View {
                 }
                 .padding(.horizontal, 14)
                 // 顶上留一点：焦点卡片的描边和投影不被裁掉
-                .padding(.top, 8)
-                .padding(.bottom, 10)
+                .padding(.top, ShelfPlacement.stripTopPadding)
+                .padding(.bottom, ShelfPlacement.stripBottomPadding)
                 .background(VerticalWheelToHorizontal())
                 .background(
                     ShelfDragSource(
@@ -181,8 +181,8 @@ private struct ShelfGroupLabel: View {
         }
         .font(.system(size: 10.5))
         .foregroundStyle(.tertiary)
-        .frame(width: 14, height: ShelfCardMetrics.height)
         .padding(.top, 4)
+        .frame(width: 14, height: ShelfCardMetrics.height, alignment: .top)
     }
 }
 

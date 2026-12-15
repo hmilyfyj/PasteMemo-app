@@ -562,7 +562,7 @@ final class QuickPanelWindowController {
     func setShelfExpanded(_ expanded: Bool) {
         guard presentation == .shelf, let panel, panel.isVisible, !isSlidingOut, shelfRestingFrame != .zero,
               let screen = NSScreen.screens.first(where: { $0.frame.intersects(shelfRestingFrame) }) else { return }
-        let height = expanded ? (screen.visibleFrame.height * 0.58).rounded() : ShelfPlacement.height
+        let height = expanded ? ShelfPlacement.expandedHeight(for: screen.visibleFrame) : ShelfPlacement.height
         // 以条摆好时的落点为准，不用 panel.frame：刚打开就按 ⌘E 时入场动画还没滑到位，
         // 按半路的位置算会让条停在屏幕外一截
         var frame = shelfRestingFrame

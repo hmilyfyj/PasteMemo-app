@@ -1,45 +1,21 @@
 import SwiftUI
 import AppKit
 
-/// 贴边条卡片的尺寸规则。所有类型共用三档宽度：短的窄、长的宽，一排里只有三种宽度。
-/// 各类型各算各的宽度时一排能出现十种宽度，看着乱。
+/// 贴边条卡片的尺寸规则：统一为 1:1 标准正方形（200×200pt），顶部彩色来源 App 顶栏 + 中间内容区 + 底栏。
 enum ShelfCardMetrics {
-    static let narrowWidth: CGFloat = 132
-    static let mediumWidth: CGFloat = 180
-    static let wideWidth: CGFloat = 240
-
-    static let height: CGFloat = 152
+    static let size: CGFloat = ShelfPlacement.cardHeight
+    static let width: CGFloat = size
+    static let height: CGFloat = size
+    static let headerHeight: CGFloat = 40
     static let metaHeight: CGFloat = 28
-    static let bodyHeight: CGFloat = height - metaHeight
+    static let bodyHeight: CGFloat = height - headerHeight - metaHeight
     static let spacing: CGFloat = 10
-    static let cornerRadius: CGFloat = 10
+    static let cornerRadius: CGFloat = 12
 
     @MainActor
     static func width(for item: ClipItem) -> CGFloat {
-        if item.isSensitive || isMultiFile(item) { return mediumWidth }
-        switch item.contentType {
-        case .image:
-            return imageWidth(aspect: ImageAspectCache.aspect(for: item))
-        case .color: return narrowWidth
-        case .code: return wideWidth
-        case .link, .file, .document, .archive, .application, .video, .audio: return mediumWidth
-        default: return textWidth(for: ShelfCardText.preview(of: item))
-        }
-    }
-
-    /// 图片卡：竖图窄、方图中、横图宽，卡片里裁切铺满
-    static func imageWidth(aspect: CGFloat) -> CGFloat {
-        if aspect < 0.8 { return narrowWidth }
-        if aspect <= 1.3 { return mediumWidth }
-        return wideWidth
-    }
-
-    /// 文字卡：一行短字用窄卡大字，多行或很长用宽卡，其余中等
-    static func textWidth(for text: String) -> CGFloat {
-        if ShelfCardText.isShort(text) { return narrowWidth }
-        let lineCount = text.split(separator: "\n", omittingEmptySubsequences: false).count
-        if lineCount > 2 || text.count > 60 { return wideWidth }
-        return mediumWidth
+        _ = item
+        return width
     }
 
     static func isMultiFile(_ item: ClipItem) -> Bool {
@@ -78,29 +54,135 @@ struct ShelfCardView: View {
     @State private var isHovered = false
     @State private var highlightedCode: AttributedString?
     @State private var characterCount: Int?
+    @State private var resolvedBundlePalette: (bundleID: String, palette: ShelfAppHeaderPalette)?
 
     private var width: CGFloat { ShelfCardMetrics.width(for: item) }
     private var radius: CGFloat { ShelfCardMetrics.cornerRadius }
+    private var normalizedBundleID: String? { ShelfAppColorCache.normalizeBundleID(item.sourceAppBundleID) }
+
+    /// 零阻塞获取顶栏配色：优先 O(1) 读取按 bundleID 缓存的结果，未命中先用静态低饱和回退色，
+    /// 后台异步提取完成后再平滑更新，绝不在 body 中绘制位图或按 itemID 重复采色。
+    private var headerPalette: ShelfAppHeaderPalette {
+        if let bundleID = normalizedBundleID {
+            if let cached = ShelfAppColorCache.shared.cachedPalette(forBundleID: bundleID) {
+                return cached
+            }
+            if let resolvedBundlePalette, resolvedBundlePalette.bundleID == bundleID {
+                return resolvedBundlePalette.palette
+            }
+        }
+        return ShelfAppHeaderPalette.fallback(
+            tone: ShelfCardKind.of(item).tone,
+            isDark: colorScheme == .dark
+        )
+    }
 
     var body: some View {
         VStack(spacing: 0) {
+            headerBar
+                .frame(width: width, height: ShelfCardMetrics.headerHeight)
             face
                 .frame(width: width, height: ShelfCardMetrics.bodyHeight, alignment: .topLeading)
-                .clipShape(UnevenRoundedRectangle(topLeadingRadius: radius, topTrailingRadius: radius))
+                .clipped()
             metaLine
                 .frame(width: width, height: ShelfCardMetrics.metaHeight)
         }
-        .background(cardFill, in: RoundedRectangle(cornerRadius: radius))
+        .frame(width: width, height: ShelfCardMetrics.height)
+        .background(cardFill)
+        .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: radius)
+            RoundedRectangle(cornerRadius: radius, style: .continuous)
                 .strokeBorder(borderColor, lineWidth: isFocused ? 2 : (isPicked ? 1.5 : 0.5))
         )
         .overlay(alignment: .topTrailing) {
             if let pickOrder { pickBadge(pickOrder) }
         }
         .shadow(color: .black.opacity(isFocused ? 0.2 : 0), radius: 8, y: 3)
-        .contentShape(RoundedRectangle(cornerRadius: radius))
+        .contentShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
         .onHover { isHovered = $0 }
+        .task(id: normalizedBundleID) { await loadHeaderPalette() }
+    }
+
+    // MARK: - 彩色顶栏（Paste 风格）
+
+    private var headerBar: some View {
+        let palette = headerPalette
+        let kind = ShelfCardKind.of(item)
+        return HStack(spacing: 8) {
+            headerAppIcon(palette: palette, kind: kind)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(headerTitle(kind: kind))
+                    .font(.system(size: 11.5, weight: .semibold))
+                    .foregroundStyle(palette.foregroundColor)
+                    .lineLimit(1)
+                Text(formatTimeAgo(item.lastUsedAt))
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(palette.secondaryForegroundColor)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 4)
+            if item.isPinned, pickOrder == nil {
+                Image(systemName: "pin.fill")
+                    .font(.system(size: 9.5, weight: .semibold))
+                    .foregroundStyle(palette.secondaryForegroundColor)
+            }
+        }
+        .padding(.leading, 10)
+        .padding(.trailing, pickOrder != nil ? 30 : 10)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(
+            LinearGradient(
+                colors: palette.gradientColors,
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        )
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(Color.black.opacity(colorScheme == .dark ? 0.22 : 0.08))
+                .frame(height: 0.5)
+        }
+    }
+
+    @ViewBuilder
+    private func headerAppIcon(palette: ShelfAppHeaderPalette, kind: ShelfCardKind) -> some View {
+        if let icon = appIcon(forBundleID: item.sourceAppBundleID, name: item.sourceApp) {
+            Image(nsImage: icon)
+                .resizable()
+                .interpolation(.high)
+                .scaledToFit()
+                .frame(width: 22, height: 22)
+                .shadow(color: .black.opacity(0.22), radius: 2, y: 1)
+        } else {
+            Image(systemName: kind.symbol)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(palette.foregroundColor)
+                .frame(width: 22, height: 22)
+                .background(palette.badgeBackgroundColor, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+        }
+    }
+
+    private func headerTitle(kind: ShelfCardKind) -> String {
+        if let app = item.sourceApp?.trimmingCharacters(in: .whitespacesAndNewlines), !app.isEmpty {
+            return app
+        }
+        return kind.name
+    }
+
+    private func loadHeaderPalette() async {
+        guard let bundleID = normalizedBundleID else {
+            resolvedBundlePalette = nil
+            return
+        }
+        if let cached = ShelfAppColorCache.shared.cachedPalette(forBundleID: bundleID) {
+            resolvedBundlePalette = (bundleID, cached)
+            return
+        }
+        let palette = await ShelfAppColorCache.shared.palette(forBundleID: bundleID)
+        guard !Task.isCancelled, let palette else { return }
+        withAnimation(.easeOut(duration: 0.18)) {
+            resolvedBundlePalette = (bundleID, palette)
+        }
     }
 
     // MARK: - 卡片面
@@ -144,12 +226,12 @@ struct ShelfCardView: View {
             .foregroundStyle(.primary)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .padding(.horizontal, 12)
-            .padding(.top, 11)
+            .padding(.top, 10)
             .mask(bottomFade)
     }
 
     private var linkFace: some View {
-        VStack(alignment: .leading, spacing: 7) {
+        VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
                 favicon
                 searchableText(linkHost)
@@ -170,7 +252,7 @@ struct ShelfCardView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(.horizontal, 12)
-        .padding(.top, 11)
+        .padding(.top, 10)
     }
 
     /// 图片卡是「相框」：图片缩进、圆角、细描边、一点投影，底下垫浅灰底。
@@ -179,18 +261,18 @@ struct ShelfCardView: View {
         AsyncPreviewImageView(
             data: item.imageData,
             cacheKey: item.itemID,
-            maxPixelSize: 320,
+            maxPixelSize: 400,
             cornerRadius: 0,
-            thumbnailSize: 320,
+            thumbnailSize: 400,
             fallbackFileURL: item.imageData == nil ? item.sourceImageFileURL : nil,
             contentMode: .fill
         )
-        .frame(width: width - Self.imageInset * 2, height: ShelfCardMetrics.bodyHeight - Self.imageInset)
-        .clipShape(RoundedRectangle(cornerRadius: 6))
-        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color.primary.opacity(0.12), lineWidth: 0.5))
-        .shadow(color: .black.opacity(0.15), radius: 2, y: 1)
-        .padding([.horizontal, .top], Self.imageInset)
-        .frame(width: width, height: ShelfCardMetrics.bodyHeight, alignment: .top)
+        .frame(width: width - Self.imageInset * 2, height: ShelfCardMetrics.bodyHeight - Self.imageInset * 2)
+        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(Color.primary.opacity(0.12), lineWidth: 0.5))
+        .shadow(color: .black.opacity(0.14), radius: 2, y: 1)
+        .padding(Self.imageInset)
+        .frame(width: width, height: ShelfCardMetrics.bodyHeight, alignment: .center)
         .background(Color.primary.opacity(colorScheme == .dark ? 0.07 : 0.045))
         // 图片自己的双击手势会吞掉第二次点击，整张卡片的「双击粘贴」就不触发了
         .allowsHitTesting(false)
@@ -205,12 +287,13 @@ struct ShelfCardView: View {
             .foregroundStyle(.primary)
             .fixedSize(horizontal: true, vertical: false)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .padding(10)
+            .padding(9)
             .background(
                 colorScheme == .dark ? Color.black.opacity(0.28) : Color.primary.opacity(0.05),
-                in: UnevenRoundedRectangle(topLeadingRadius: 7, topTrailingRadius: 7)
+                in: RoundedRectangle(cornerRadius: 7, style: .continuous)
             )
-            .padding([.horizontal, .top], 8)
+            .padding(.horizontal, 8)
+            .padding(.top, 8)
             .mask(bottomFade)
             .task(id: "\(item.itemID)-\(colorScheme == .dark)") { await highlightCode() }
     }
@@ -220,13 +303,13 @@ struct ShelfCardView: View {
         let color = Color(nsColor: parsed.nsColor)
         let luminance: CGFloat = 0.299 * parsed.r + 0.587 * parsed.g + 0.114 * parsed.b
         let isPale = luminance / 255 > 0.85
-        return VStack(spacing: 11) {
+        return VStack(spacing: 8) {
             Circle()
                 .fill(color)
-                .frame(width: 52, height: 52)
+                .frame(width: 46, height: 46)
                 .overlay(Circle().strokeBorder(Color.primary.opacity(isPale ? 0.18 : 0.08), lineWidth: isPale ? 1 : 0.5))
                 .shadow(color: isPale ? .black.opacity(0.12) : color.opacity(0.35), radius: 7, y: 4)
-            VStack(spacing: 5) {
+            VStack(spacing: 4) {
                 Text(item.content.trimmingCharacters(in: .whitespacesAndNewlines))
                     .font(.system(size: 12.5, weight: .semibold, design: .monospaced))
                     .foregroundStyle(.primary)
@@ -239,23 +322,22 @@ struct ShelfCardView: View {
             .padding(.horizontal, 8)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(.top, 4)
     }
 
     private var fileFace: some View {
         let paths = filePaths
-        return VStack(spacing: 10) {
+        return VStack(spacing: 8) {
             if paths.count > 1 {
                 ZStack {
                     ForEach(Array(paths.prefix(3).enumerated()), id: \.offset) { index, path in
-                        fileIcon(path, size: 40)
+                        fileIcon(path, size: 38)
                             .rotationEffect(.degrees(Double(index - 1) * 10))
                             .offset(x: CGFloat(index - 1) * 14)
                     }
                 }
-                .frame(height: 48)
+                .frame(height: 46)
             } else {
-                fileIcon(paths.first ?? "", size: 46)
+                fileIcon(paths.first ?? "", size: 44)
             }
             searchableText(item.displayTitle ?? URL(fileURLWithPath: paths.first ?? "").lastPathComponent)
                 .font(.system(size: 12))
@@ -281,8 +363,8 @@ struct ShelfCardView: View {
 
     // MARK: - 底栏
 
-    /// 左边来源 App + 时间（中、宽卡再跟一条信息），右边类型胶囊。
-    /// 按住 ⌘ 时来源 App 的位置换成 ⌘1–9；窄卡放不下来源 App 就省掉，时间和类型保留。
+    /// 左边按住 ⌘ 时显示 ⌘1–9，否则显示条目元信息（字数/尺寸/域名/语言/文件数），右边类型胶囊。
+    /// 来源 App 图标、名称与相对时间已上移至顶部 Paste 风格彩色顶栏。
     private var metaLine: some View {
         HStack(spacing: 5) {
             if let shortcutNumber {
@@ -292,33 +374,21 @@ struct ShelfCardView: View {
                     .padding(.horizontal, 5)
                     .frame(height: 16)
                     .background(Color.black.opacity(0.72), in: RoundedRectangle(cornerRadius: 4))
-            } else if width >= ShelfCardMetrics.mediumWidth,
-                      let icon = appIcon(forBundleID: item.sourceAppBundleID, name: item.sourceApp) {
-                Image(nsImage: icon)
-                    .resizable()
-                    .frame(width: 14, height: 14)
             }
-            metaText
-                .lineLimit(1)
-                .truncationMode(.tail)
-            if item.isPinned {
-                Image(systemName: "pin.fill")
-                    .font(.system(size: 8))
+            if let info {
+                Text(info)
+                    .font(.system(size: 10.5, design: .monospaced))
+                    .lineLimit(1)
+                    .truncationMode(.tail)
             }
             Spacer(minLength: 4)
             kindCapsule
         }
         .font(.system(size: 11))
         .foregroundStyle(.tertiary)
-        .padding(.leading, 9)
-        .padding(.trailing, 6)
+        .padding(.leading, 10)
+        .padding(.trailing, 7)
         .task(id: item.itemID) { await countCharacters() }
-    }
-
-    private var metaText: Text {
-        let time = Text(formatTimeAgo(item.lastUsedAt))
-        guard width >= ShelfCardMetrics.mediumWidth, let info else { return time }
-        return time + Text(" · ") + Text(info).font(.system(size: 10.5, design: .monospaced))
     }
 
     /// 类型胶囊：淡色底 + 彩色字。白底文字卡和白底文字截图光看内容分不清，每张卡都写明格式
@@ -379,7 +449,8 @@ struct ShelfCardView: View {
             .foregroundStyle(.white)
             .frame(minWidth: 20, minHeight: 20)
             .background(Color.accentColor, in: Circle())
-            .shadow(color: Color.accentColor.opacity(0.45), radius: 3, y: 1)
+            .overlay(Circle().strokeBorder(Color.white.opacity(0.92), lineWidth: 1.5))
+            .shadow(color: .black.opacity(0.28), radius: 3, y: 1)
             .padding(6)
     }
 
