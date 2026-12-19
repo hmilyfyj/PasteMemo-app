@@ -7,3 +7,8 @@
 - Repeated keyboard navigation, paste, dismissal and focus restoration stay immediate. Bottom entrance moves 28pt with an ease that covers most of the distance in its first frames, and only when movement is allowed. Keep lightweight live-resize rendering.
 - Frame animation has one cancellable owner. Invalidate its timer on completion, cancellation and owner release; cancelling an idle/completed animator cannot restore obsolete geometry. A repeated positioning request aimed at the frame the entrance is already heading to must not restart it, and the tick moves the origin only, so a resize landing mid-entrance is not reverted.
 - Validate contrast and real NSWindow cancellation with isolated tests; use synthetic clipboard content for visual attachments. Native drag/paste verification needs an interactive session and accessibility permission, so record any unavailable checks explicitly.
+
+## Shelf Square Card & Source-App Header Color (ISSUE-1939)
+
+- Shelf cards use a fixed `200×200pt` geometry (`40pt` colored header + `132pt` content + `28pt` footer) inside a `262pt` default strip (`44pt` top bar + `8+10pt` vertical insets + `200pt` card); time dividers cap at `200pt` height and `⌘E` temporary expansion must route through `expandedHeight(for:)` to stay safe on short displays.
+- Source-app brand color extraction MUST go through `ShelfAppColorCache` (`Sources/Engine/ShelfAppColorCache.swift`): key strictly by `sourceAppBundleID` with in-flight request coalescing, extract via pure CoreGraphics inside `Task.detached` (never call `NSBitmapImageRep` on the main thread), precompute WCAG AA (≥ 4.5:1) foreground contrast, render low-saturation fallback colors immediately on cache miss, and update only the single card on completion.
