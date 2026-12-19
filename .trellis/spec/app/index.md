@@ -15,6 +15,7 @@
 | [Fork and Release](./fork-and-release.md) | fork、上游合并、Sparkle 密钥 |
 | [Reusable Groups](./reusable-groups.md) | 分组颜色、私有拖放、条目排序与数据兼容 |
 | [Quick Panel Appearance and Motion](./quick-panel-appearance-motion.md) | 浅深色、对比度、减少动态效果与可取消窗口动画 |
+| [Capability Registry](./capability-registry.md) | 已验证可复用的 AppKit/Engine 内部公共封装登记表 |
 
 ## 开发前检查
 
