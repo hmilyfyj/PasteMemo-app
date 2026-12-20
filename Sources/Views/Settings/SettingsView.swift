@@ -334,6 +334,8 @@ struct GeneralPane: View {
                 }
             }
 
+            TerminalAppsSection()
+
             Section(L10n.tr("settings.sound")) {
                 Toggle(L10n.tr("settings.sound.enabled"), isOn: $soundEnabled)
                 if soundEnabled {
