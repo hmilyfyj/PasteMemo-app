@@ -180,6 +180,8 @@
 "settings.shortcut.none" = "未設定";
 "settings.paste" = "ペースト";
 "settings.autoPaste" = "Enterでアプリに直接ペースト";
+"settings.singleClickPaste" = "シングルクリックでアプリに直接ペースト";
+"settings.singleClickPaste.hint" = "項目にポインタを合わせるとプレビューが表示されます。";
 "settings.addNewLine" = "ペースト後に改行を追加";
 "settings.quickPanelLaunchAnimation" = "クイックパネル起動アニメーション";
 "settings.quickPanelRememberFilter" = "前回のフィルターを記憶";
@@ -1167,6 +1169,8 @@
 "storage.part.originals" = "オリジナル";
 "storage.part.previews" = "サムネイル";
 "storage.part.richText" = "リッチテキスト";
+"storage.part.body" = "本文";
+"storage.part.snapshot" = "クリップボードのスナップショット";
 "storage.byType" = "種類別";
 "storage.itemCount" = "%@ 件";
 "storage.autoClean" = "自動クリーンアップ";

@@ -154,6 +154,8 @@
 "settings.doubleTap.modifier" = "Double-tap Modifier Key";
 "settings.paste" = "Paste";
 "settings.autoPaste" = "Paste to App on Enter";
+"settings.singleClickPaste" = "Paste to App with a Single Click";
+"settings.singleClickPaste.hint" = "Hover over an item to preview it.";
 "settings.addNewLine" = "Add new line after paste";
 "settings.quickPanelLaunchAnimation" = "Quick Panel launch animation";
 "settings.quickPanelRememberFilter" = "Remember last filter";
@@ -1115,6 +1117,8 @@
 "storage.part.originals" = "Originals";
 "storage.part.previews" = "Thumbnails";
 "storage.part.richText" = "Rich text";
+"storage.part.body" = "Text";
+"storage.part.snapshot" = "Clipboard snapshot";
 "storage.byType" = "By Type";
 "storage.itemCount" = "%@ items";
 "storage.autoClean" = "Auto Cleanup";

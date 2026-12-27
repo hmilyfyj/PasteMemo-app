@@ -172,6 +172,8 @@
 "settings.shortcut.none" = "No configurado";
 "settings.paste" = "Pegar";
 "settings.autoPaste" = "Pegar en la app con Enter";
+"settings.singleClickPaste" = "Pegar en la app con un clic";
+"settings.singleClickPaste.hint" = "Pasa el puntero sobre un elemento para ver la vista previa.";
 "settings.addNewLine" = "Agregar nueva línea después de pegar";
 "settings.quickPanelLaunchAnimation" = "Animación de apertura del panel rápido";
 "settings.quickPanelRememberFilter" = "Recordar el último filtro";
@@ -1171,6 +1173,8 @@ Usa %@ para pegar uno por uno.";
 "storage.part.originals" = "Originales";
 "storage.part.previews" = "Miniaturas";
 "storage.part.richText" = "Texto enriquecido";
+"storage.part.body" = "Texto";
+"storage.part.snapshot" = "Instantánea del portapapeles";
 "storage.byType" = "Por tipo";
 "storage.itemCount" = "%@ elementos";
 "storage.autoClean" = "Limpieza automática";

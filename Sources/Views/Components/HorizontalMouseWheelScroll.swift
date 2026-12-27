@@ -25,16 +25,21 @@ enum HorizontalMouseWheelScroll {
 /// Attach to horizontal ScrollView content so the marker has an enclosing
 /// NSScrollView. The local monitor leaves all hit testing and gestures intact.
 struct HorizontalMouseWheelScrollBridge: NSViewRepresentable {
+    var onScroll: ((Bool) -> Void)?
+
     func makeCoordinator() -> Coordinator { Coordinator() }
 
     func makeNSView(context: Context) -> NSView {
         let view = MarkerView()
         context.coordinator.view = view
+        context.coordinator.onScroll = onScroll
         context.coordinator.start()
         return view
     }
 
-    func updateNSView(_ nsView: NSView, context: Context) {}
+    func updateNSView(_ nsView: NSView, context: Context) {
+        context.coordinator.onScroll = onScroll
+    }
 
     static func dismantleNSView(_ nsView: NSView, coordinator: Coordinator) {
         coordinator.stop()
@@ -47,6 +52,7 @@ struct HorizontalMouseWheelScrollBridge: NSViewRepresentable {
     @MainActor
     final class Coordinator {
         weak var view: NSView?
+        var onScroll: ((Bool) -> Void)?
         private var monitor: Any?
 
         func start() {
@@ -74,7 +80,11 @@ struct HorizontalMouseWheelScrollBridge: NSViewRepresentable {
             let hitPoint = content.superview?.convert(event.locationInWindow, from: nil) ?? event.locationInWindow
             guard let hit = content.hitTest(hitPoint),
                   hit === scrollView || hit.enclosingScrollView === scrollView else { return false }
-            return HorizontalMouseWheelScroll.scroll(event, in: scrollView)
+            let scrolled = HorizontalMouseWheelScroll.scroll(event, in: scrollView)
+            if scrolled {
+                onScroll?(!event.momentumPhase.isEmpty)
+            }
+            return scrolled
         }
 
         func stop() {

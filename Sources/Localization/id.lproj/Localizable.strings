@@ -144,6 +144,8 @@
 "settings.shortcut.pressKey" = "Tekan pintasan…";
 "settings.paste" = "Tempel";
 "settings.autoPaste" = "Tempel ke app dengan Enter";
+"settings.singleClickPaste" = "Tempel ke app dengan sekali klik";
+"settings.singleClickPaste.hint" = "Arahkan penunjuk ke item untuk melihat pratinjau.";
 "settings.addNewLine" = "Tambah baris baru setelah tempel";
 "settings.quickPanelLaunchAnimation" = "Animasi peluncuran panel cepat";
 "settings.quickPanelRememberFilter" = "Ingat filter terakhir";
@@ -1141,6 +1143,8 @@ Gunakan %@ untuk menempel satu per satu.";
 "storage.part.originals" = "Asli";
 "storage.part.previews" = "Thumbnail";
 "storage.part.richText" = "Teks kaya";
+"storage.part.body" = "Teks";
+"storage.part.snapshot" = "Snapshot papan klip";
 "storage.byType" = "Menurut Jenis";
 "storage.itemCount" = "%@ item";
 "storage.autoClean" = "Pembersihan Otomatis";

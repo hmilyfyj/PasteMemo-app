@@ -9,6 +9,7 @@ struct ShelfStripViewTests {
     private func strip(_ items: [ClipItem], groups: [GroupedItem<ClipItem>] = [], query: String = "") -> ShelfStripView {
         ShelfStripView(
             groups: groups, displayOrderItems: items, searchText: query,
+            pointer: nil, focusFromHover: false,
             focusedID: nil, selectedIDs: [], pickOrder: [], showsShortcutNumbers: false,
             shortcutIndex: { _ in nil }, onTap: { _ in }, onLoadMore: {}, contextMenu: { _ in [] },
             dragEnabled: false, itemsForDrag: { _ in [] }, onDragDelivered: { _ in },
