@@ -172,6 +172,8 @@
 "settings.shortcut.none" = "Nicht festgelegt";
 "settings.paste" = "Einfügen";
 "settings.autoPaste" = "Mit Enter direkt in App einfügen";
+"settings.singleClickPaste" = "Mit einem Klick in die App einfügen";
+"settings.singleClickPaste.hint" = "Für eine Vorschau den Mauszeiger über einen Eintrag bewegen.";
 "settings.addNewLine" = "Nach dem Einfügen neue Zeile hinzufügen";
 "settings.quickPanelLaunchAnimation" = "Startanimation des Schnellpanels";
 "settings.quickPanelRememberFilter" = "Letzten Filter merken";
@@ -1153,6 +1155,8 @@ Verwenden Sie %@ zum Einfügen.";
 "storage.part.originals" = "Originale";
 "storage.part.previews" = "Vorschaubilder";
 "storage.part.richText" = "Formatierter Text";
+"storage.part.body" = "Text";
+"storage.part.snapshot" = "Zwischenablage-Schnappschuss";
 "storage.byType" = "Nach Typ";
 "storage.itemCount" = "%@ Einträge";
 "storage.autoClean" = "Automatische Bereinigung";
